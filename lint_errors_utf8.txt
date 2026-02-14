@@ -1,0 +1,21 @@
+﻿
+> portof@0.1.0 lint
+> eslint
+
+
+D:\~PINDAHAN\~Project\~Next.js\portof\src\app\layout.tsx
+  3:8  warning  'localFont' is defined but never used  @typescript-eslint/no-unused-vars
+
+D:\~PINDAHAN\~Project\~Next.js\portof\src\components\sections\Contact.tsx
+   5:34  warning  'ArrowRight' is defined but never used                           @typescript-eslint/no-unused-vars
+  20:14  error    `'` can be escaped with `&apos;`, `&lsquo;`, `&#39;`, `&rsquo;`  react/no-unescaped-entities
+
+D:\~PINDAHAN\~Project\~Next.js\portof\src\components\sections\Hero.tsx
+  6:3  warning  'useScroll' is defined but never used     @typescript-eslint/no-unused-vars
+  7:3  warning  'useTransform' is defined but never used  @typescript-eslint/no-unused-vars
+
+D:\~PINDAHAN\~Project\~Next.js\portof\src\components\ui\Preloader.tsx
+  5:10  warning  'clsx' is defined but never used  @typescript-eslint/no-unused-vars
+
+Γ£û 6 problems (1 error, 5 warnings)
+
