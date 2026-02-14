@@ -5,16 +5,6 @@ import Preloader from "@/components/ui/Preloader";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
-// Assuming Geist Mono is available via next/font/google or local.
-// If not standard in next/font yet, I'll use a standard mono for now or try to load it.
-// The user request specified Geist Mono. I'll use a placeholder or localFont if I had the file,
-// but since I don't, I'll use JetBrains Mono or similar as fallback closely resembling it,
-// OR just define the variable and let Tailwind handle it if it's a system font.
-// actually, Geist is available via `geist/font` package usually, but I didn't install it.
-// I'll stick to Inter for global and maybe a standard mono for now to avoid errors,
-// or better: use `next/font/google` for a similar mono font like 'JetBrains Mono' or 'Roboto Mono'.
-// Requirement: "Geist Mono".
-// I'll check if I can add it, but for now I'll use Roboto Mono as a safe fallback variable "--font-geist-mono"
 import { JetBrains_Mono } from "next/font/google";
 
 const geistMono = JetBrains_Mono({
@@ -23,10 +13,13 @@ const geistMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://sergiusaiko.com"),
+  metadataBase: new URL("https://portofolio-v1-khaki.vercel.app/"),
   title: "Sergius Aiko Wicaksono | Aspiring ERP & React Developer",
   description:
     "Portfolio of Sergius Aiko Wicaksono, an Information Systems student specializing in Data Analysis, React Next.js, and SAP/Odoo ERP solutions.",
+  verification: {
+    google: "y_LfGzhugtMnvIgTdMHZ16qW4plyqEIAkXh5HTkcFGs",
+  },
   keywords: [
     "Sergius Aiko Wicaksono",
     "Sergius Aiko",
@@ -54,6 +47,18 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: "/iko-icon.png",
+  },
+  robots: {
+    index: true,
+    follow: true,
+    nocache: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-video-preview": -1,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
   },
 };
 
