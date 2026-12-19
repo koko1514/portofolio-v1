@@ -3,8 +3,10 @@ import { seg } from "@/lib/math";
 import { dither, portraitCrop } from "@/lib/pixels";
 
 // Scene six: nine thousand pixels find their places.
-const WIDTH = 89;
-const HEIGHT = 105;
+export const WIDTH = 89;
+export const HEIGHT = 105;
+export const DOT = 0.13; // the distance between two of them
+export const DEPTH = -9; // where the portrait hangs
 
 const vertexShader = `
 attribute vec3 start; attribute vec3 tint; attribute float delay;
@@ -44,7 +46,7 @@ export function createPortrait(photo: HTMLImageElement) {
     const light = r * 0.5 + g * 0.4 + b * 0.1;
     const angle = Math.random() * 6.28;
     const far = 14 + Math.random() ** 2 * 34;
-    position.set([(x - WIDTH / 2) * 0.13, (HEIGHT / 2 - y) * 0.13, light * 1.5], i * 3);
+    position.set([(x - WIDTH / 2) * DOT, (HEIGHT / 2 - y) * DOT, light * 1.5], i * 3);
     start.set([Math.cos(angle) * far, -9 + Math.random() * 34, Math.sin(angle) * far], i * 3);
     tint.set(colour.setRGB(r, g, b, THREE.SRGBColorSpace).toArray(), i * 3);
     delay[i] = Math.random() * 0.55 + (y / HEIGHT) * 0.45;
@@ -65,7 +67,7 @@ export function createPortrait(photo: HTMLImageElement) {
     }),
   );
   points.frustumCulled = false;
-  points.position.z = -9;
+  points.position.z = DEPTH;
 
   return {
     group: points,

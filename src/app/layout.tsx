@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import Cursor from "@/components/Cursor";
 import Home from "@/components/story/Home";
 import { person, SITE_URL } from "@/lib/data";
 import { body, display, pixel } from "@/lib/fonts";
@@ -39,6 +40,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body>
         <Home />
         {children}
+        <Cursor />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}

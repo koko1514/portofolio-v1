@@ -137,7 +137,7 @@
   padding-left: 14px;
   background: #cdb994;
   border-bottom: 2px solid var(--ink);
-  cursor: grab;
+  cursor: var(--cursor-grab);
   touch-action: none;
   user-select: none;
 }
@@ -145,7 +145,7 @@
   background: var(--c);
 }
 .win-bar:active {
-  cursor: grabbing;
+  cursor: var(--cursor-grab);
 }
 .win-bar h2 {
   font: 27px/1 var(--dots);
@@ -394,11 +394,11 @@
   aspect-ratio: 1;
   border-radius: 50%;
   image-rendering: pixelated;
-  cursor: grab;
+  cursor: var(--cursor-grab);
   touch-action: none;
 }
 .record:active {
-  cursor: grabbing;
+  cursor: var(--cursor-grab);
 }
 .play {
   min-width: 128px;
@@ -475,7 +475,7 @@
   }
   .win > .win-bar {
     height: 48px;
-    cursor: default;
+    cursor: var(--cursor);
   }
   .win-close {
     width: 52px;

@@ -65,7 +65,8 @@ export function createEngine(o: Options) {
   let typed = false; // the last press landed on a key
   let touch = false;
   const keySound = createKeySound();
-  const pointer = { x: 0, y: 0 };
+  const pointer = { x: 0, y: 0, lit: false };
+  let touchedAt = -9999;
   const sway = { x: 0, y: 0 };
   let last = performance.now();
   let frameId = 0;
@@ -119,7 +120,7 @@ export function createEngine(o: Options) {
   }
 
   /** With an opacity below 1 it lies over the glass, which shows the same view in larger pixels. */
-  function drawInside(w: number, t: number, opacity: number) {
+  function drawInside(w: number, t: number, dt: number, opacity: number) {
     const { width, height } = view;
     world.update(w, t);
     // the pointer moves the camera only after the melt, and no longer before the next one
@@ -136,6 +137,10 @@ export function createEngine(o: Options) {
       camera.aspect,
       opacity,
     );
+    // a finger leaves the light on for a moment
+    if (touch) pointer.lit = t * 1000 - touchedAt < 1600;
+    const lit = world.light(w, still ? 0 : t, dt, pixel, pointer);
+    canvas.style.cursor = lit ? "none" : "";
   }
 
   function drawDesk(w: number, t: number, introPull: number, flat: number) {
@@ -212,7 +217,8 @@ export function createEngine(o: Options) {
     if (desktop && now - desktopSince > 400) return;
     const deep = u < OUT ? smooth(Math.min(seg(u, IN, IN + MELT), seg(OUT - u, 0, MELT))) : 0;
     if (deep < 1) drawDesk(w, t, introPull, flat);
-    if (deep > 0) drawInside(w, t, deep);
+    if (deep > 0) drawInside(w, t, dt, deep);
+    else canvas.style.cursor = "";
   }
 
   /** The camera looks at the desk, before or after the story, so the keyboard can be used. */
@@ -235,6 +241,7 @@ export function createEngine(o: Options) {
   }
   const onDown = (e: PointerEvent) => {
     touch = e.pointerType === "touch";
+    if (touch) aim(e);
     typed = false;
     // a finger may be about to scroll, so a touch waits for the click
     if (touch || e.button !== 0) return;
@@ -244,9 +251,16 @@ export function createEngine(o: Options) {
     held = key;
     lift = press(key);
   };
-  const onMove = (e: PointerEvent) => {
+  function aim(e: PointerEvent) {
     pointer.x = e.clientX / view.width - 0.5;
     pointer.y = e.clientY / view.height - 0.5;
+    pointer.lit = e.target === canvas;
+    touch = e.pointerType === "touch";
+    if (touch && pointer.lit) touchedAt = performance.now();
+  }
+  const onLeave = () => void (pointer.lit = false);
+  const onMove = (e: PointerEvent) => {
+    aim(e);
     if (desktop || !shown) return;
     const { disk, key } = e.target === canvas ? pick(e) : {};
     hovered = held === null ? (disk ?? null) : null;
@@ -257,7 +271,7 @@ export function createEngine(o: Options) {
       held = under;
       lift = press(held);
     }
-    document.body.style.cursor = hovered || under !== null ? "pointer" : "";
+    document.body.style.cursor = hovered || under !== null ? "var(--cursor-press)" : "";
   };
   const onClick = (e: MouseEvent) => {
     if (typed) return;
@@ -273,6 +287,7 @@ export function createEngine(o: Options) {
   size();
   addEventListener("resize", size);
   addEventListener("pointermove", onMove, { passive: true });
+  document.documentElement.addEventListener("pointerleave", onLeave);
   canvas.addEventListener("pointerdown", onDown);
   addEventListener("pointerup", release);
   addEventListener("pointercancel", release);
@@ -334,6 +349,7 @@ export function createEngine(o: Options) {
       cancelAnimationFrame(frameId);
       removeEventListener("resize", size);
       removeEventListener("pointermove", onMove);
+      document.documentElement.removeEventListener("pointerleave", onLeave);
       canvas.removeEventListener("pointerdown", onDown);
       removeEventListener("pointerup", release);
       removeEventListener("pointercancel", release);

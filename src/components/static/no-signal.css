@@ -80,12 +80,12 @@
   border-radius: 50%;
   background: #d3c094;
   border: 3px solid var(--ink);
-  cursor: grab;
+  cursor: var(--cursor-grab);
   touch-action: none;
   user-select: none;
 }
 .knob:active {
-  cursor: grabbing;
+  cursor: var(--cursor-grab);
 }
 .knob input {
   position: absolute;

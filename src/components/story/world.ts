@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { lens, mixAir, placeCamera } from "./camera";
 import { createCloth } from "./scenes/cloth";
+import { createFlashlight, type Pointer } from "./scenes/flashlight";
 import { createPortrait } from "./scenes/portrait";
 import { createPosters } from "./scenes/posters";
 import { createRecord } from "./scenes/record";
@@ -47,6 +48,7 @@ export function createWorld(
   const posters = createPosters(images.posters);
   const record = createRecord();
   const portrait = createPortrait(images.portrait);
+  const flashlight = createFlashlight(images.portrait);
   scene.add(cloth.group, posters.group, record.group, portrait.group);
 
   const layer = () =>
@@ -103,6 +105,13 @@ export function createWorld(
       if (record.group.visible) record.update(w, t);
       if (portrait.group.visible) portrait.update(w, still ? 0 : t);
       placeCamera(camera, w, tall, cloth.group.visible ? cloth.lengthAt(w) : undefined);
+    },
+
+    /** After `render`: the pointer lights up the photo behind the pixels of the portrait. */
+    light(w: number, t: number, dt: number, cell: number, pointer: Pointer) {
+      if (!portrait.group.visible) return false;
+      const ready = w > 14.25 && w < 15.4;
+      return flashlight.render(renderer, camera, view, pointer, { t, dt, cell, ready });
     },
 
     render(

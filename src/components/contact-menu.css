@@ -3,7 +3,7 @@
 }
 .contact > summary {
   list-style: none;
-  cursor: pointer;
+  cursor: var(--cursor-press);
   user-select: none;
 }
 .contact > summary::-webkit-details-marker {
