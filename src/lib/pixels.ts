@@ -84,7 +84,7 @@ const LOGO: Ink[] = ["cream", "orange", "red", "pink", "teal", "cream", "orange"
 let logo: ReturnType<typeof makeCanvas> | null = null;
 
 /**
- * The Aiko OS wallpaper, drawn on the glass of the computer and behind the desktop.
+ * The AikoOS wallpaper, drawn on the glass of the computer and behind the desktop.
  * `flat` (1 to 0) turns the four loading stripes into hills. `levels` makes the hills follow the music.
  */
 export function drawWallpaper(

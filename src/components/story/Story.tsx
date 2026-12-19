@@ -14,7 +14,7 @@ import { createProgress, LANES, loadFonts, loadImage } from "./load";
 import { TRACK } from "./timeline";
 import "./story.css";
 
-/** Keeps the address in step, so Back and Reload return to Aiko OS when the visitor was there. */
+/** Keeps the address in step, so Back and Reload return to AikoOS when the visitor was there. */
 function remember(desktop: boolean) {
   const url = desktop ? "/#desktop" : "/";
   if (location.pathname + location.hash !== url) history.replaceState(null, "", url);
@@ -28,7 +28,7 @@ export default function Story() {
   const loading = useRef<HTMLDivElement>(null);
   const desk = useRef<DesktopHandle>(null);
   const engine = useRef<Engine | null>(null);
-  /** The visitor is in Aiko OS, whether or not the 3D desk is there yet. */
+  /** The visitor is in AikoOS, whether or not the 3D desk is there yet. */
   const inside = useRef(false);
   /** Lets the story begin, once the visitor has said yes or no to music. */
   const answered = useRef<() => void>(null);
@@ -116,8 +116,8 @@ export default function Story() {
         await load();
       } catch (error) {
         if (signal.aborted) return;
-        // no 3D on this device or connection: everything is in Aiko OS as well
-        console.warn("The 3D desk could not start, so Aiko OS opened instead.", error);
+        // no 3D on this device or connection: everything is in AikoOS as well
+        console.warn("The 3D desk could not start, so AikoOS opened instead.", error);
         setRoom("failed");
         setLoader("off");
         if (!inside.current) enterDesktop();

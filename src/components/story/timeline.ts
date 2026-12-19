@@ -6,7 +6,7 @@ export const IN = 3.4;
 export const OUT = 18.9;
 /** It starts to fall into the screen for the second time. */
 export const DIVE = 21.3;
-/** Aiko OS fills the window. */
+/** AikoOS fills the window. */
 export const END = 23;
 /** Length of the page, in screens. */
 export const TRACK = END + 1.25;

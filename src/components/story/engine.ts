@@ -20,7 +20,7 @@ type Options = {
   meter: HTMLElement;
   images: Images;
   still: boolean;
-  /** The camera entered or left Aiko OS. */
+  /** The camera entered or left AikoOS. */
   onDesktop: (open: boolean) => void;
   /** Someone picked a disk on the desk. */
   onPick: (id: ProgramId) => void;
@@ -275,7 +275,7 @@ export function createEngine(o: Options) {
         await new Promise((next) => setTimeout(next));
       }
     },
-    /** Begins at the desk, coming out of the loading stripes, or at the end, inside Aiko OS. */
+    /** Begins at the desk, coming out of the loading stripes, or at the end, inside AikoOS. */
     start(at: "intro" | "desktop") {
       cancelAnimationFrame(frameId);
       if (at === "desktop") {

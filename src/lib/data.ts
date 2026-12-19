@@ -1,4 +1,4 @@
-// Every word about me lives here. Change a fact once and it changes on the desk, in Aiko OS and on the project pages.
+// Every word about me lives here. Change a fact once and it changes on the desk, in AikoOS and on the project pages.
 
 export const SITE_URL = "https://portofolio-v1-khaki.vercel.app";
 

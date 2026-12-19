@@ -76,7 +76,7 @@ export default function Desktop({ active, onLeave, ref }: Props) {
   };
 
   return (
-    <main className={active ? "os is-on" : "os"} aria-label="Aiko OS">
+    <main className={active ? "os is-on" : "os"} aria-label="AikoOS">
       <Wallpaper active={active} />
       <div className="os-bar">
         {onLeave ? (
@@ -94,7 +94,7 @@ export default function Desktop({ active, onLeave, ref }: Props) {
             Back to the desk
           </button>
         ) : (
-          <strong>Aiko OS</strong>
+          <strong>AikoOS</strong>
         )}
         <span />
         <MusicToggle />
