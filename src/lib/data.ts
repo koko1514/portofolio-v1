@@ -42,6 +42,12 @@ export type Project = {
   name: string;
   title: string;
   lede: string;
+  /** What sort of work it is, in a few words, for the list of projects. */
+  kind: string;
+  /** The picture in the list of projects. */
+  cover?: { src: string; width: number; height: number };
+  /** Without a screenshot: the percentage that tells the story. */
+  share?: number;
   link?: { label: string; href: string };
   sections: { heading: string; body: string[] }[];
   facts: { label: string; value: string }[];
@@ -59,6 +65,8 @@ export const projects: Project[] = [
     name: "Order Lead Time Analysis for a Textile Manufacturer",
     title: "Where textile orders wait",
     lede: "96.8% of the wait before production happened before anyone confirmed the sales order.",
+    kind: "Data analysis",
+    share: 96.8,
     link: { label: "Open the dashboard", href: DASHBOARD_URL },
     sections: [
       {
@@ -101,6 +109,8 @@ export const projects: Project[] = [
     name: "Daftar Tonton",
     title: "It remembers the minute you stopped",
     lede: "A Windows desktop app for tracking movies and series, with covers and episode counts from TMDB.",
+    kind: "Windows app",
+    cover: { src: "/img/sedang-ditonton.webp", width: 1755, height: 1041 },
     link: { label: "See it on GitHub", href: DAFTAR_TONTON_URL },
     sections: [
       {
@@ -135,6 +145,8 @@ export const projects: Project[] = [
     name: "Coachbuilding ERP System",
     title: "An ERP for a coachbuilding company",
     lede: "A web system to manage the operations, inventory, and production of a company that builds custom vehicles.",
+    kind: "Web system",
+    cover: { src: "/img/coachbuilding.webp", width: 1755, height: 995 },
     sections: [
       {
         heading: "The project",
@@ -149,6 +161,8 @@ export const projects: Project[] = [
 ];
 
 export const projectBySlug = (slug: string) => projects.find((p) => p.slug === slug);
+export const toolsOf = (project: Project) =>
+  project.facts.find((f) => f.label === "Tools" || f.label === "Built with")?.value;
 
 export const screenshots = [
   {

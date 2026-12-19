@@ -1,7 +1,8 @@
 import { projects } from "@/lib/data";
 import type { Ink } from "@/lib/palette";
 
-export type ProgramId = "lead-time" | "daftar-tonton" | "about" | "music" | "coachbuilding";
+export type ProgramId =
+  "lead-time" | "daftar-tonton" | "about" | "music" | "coachbuilding" | "projects";
 
 /** One block of an icon: colour, x, y, width, height, on a 16 by 16 grid. */
 type Block = [Ink, number, number, number, number];
@@ -12,7 +13,7 @@ export type Program = {
   color: string;
   /** Window width in pixels. */
   width: number;
-  /** Projects also have a page of their own. */
+  /** The page with the same content, if there is one. */
   href?: string;
   icon: Block[];
 };
@@ -24,6 +25,13 @@ const project = (id: ProgramId, width: number, icon: Block[]): Program => {
 
 // prettier-ignore
 export const programs: Program[] = [
+  {
+    id: "projects", label: "Projects", color: "#f2a541", width: 680, href: "/projects",
+    icon: [
+      ["ink", 1, 2, 7, 3], ["ink", 0, 3, 16, 12], ["orange", 2, 3, 5, 2], ["cream", 3, 5, 10, 3],
+      ["orange", 1, 7, 14, 7], ["red", 1, 12, 14, 2], ["cream", 6, 9, 4, 2],
+    ],
+  },
   project("lead-time", 800, [
     ["ink", 1, 1, 14, 14], ["cream", 2, 2, 12, 2], ["cream", 2, 12, 12, 2],
     ["orange", 4, 4, 8, 8], ["red", 4, 6, 8, 1], ["red", 4, 9, 8, 1],

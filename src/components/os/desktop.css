@@ -344,6 +344,44 @@
   grid-column: 1 / -1;
 }
 
+/* ---------- Projects */
+.folder {
+  padding: 0;
+  border-top: 2px solid var(--ink);
+  list-style: none;
+}
+.folder li {
+  border-bottom: 2px solid var(--ink);
+}
+.folder button {
+  display: grid;
+  grid-template-columns: 172px 1fr;
+  align-items: center;
+  gap: 20px;
+  width: 100%;
+  padding: 14px 10px;
+  background: none;
+  text-align: left;
+  font: 24px/1.1 var(--dots);
+}
+.folder button:hover {
+  background: var(--c);
+}
+.folder li .cover {
+  border-width: 2px;
+}
+.folder span b {
+  display: block;
+  margin-bottom: 6px;
+  font: 400 23px/1.1 var(--title);
+  text-wrap: balance;
+}
+.folder small {
+  display: block;
+  margin-top: 4px;
+  font: 450 15px/1.4 var(--text);
+}
+
 /* ---------- Music */
 .record {
   width: 100%;
@@ -445,6 +483,11 @@
   .two.about {
     grid-template-columns: minmax(0, 1fr);
     gap: 18px;
+  }
+  .folder button {
+    grid-template-columns: 104px 1fr;
+    gap: 14px;
+    padding-inline: 0;
   }
   .glass b {
     font-size: 104px;

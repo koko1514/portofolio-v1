@@ -1,0 +1,24 @@
+.cover {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1755 / 1041;
+  object-fit: cover;
+  object-position: top;
+  border: 3px solid var(--ink);
+  background: var(--blue);
+}
+.cover.is-cloth {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.cover b {
+  margin: 0 0 4cqw 4cqw;
+  font: 400 31cqw/0.74 var(--dots);
+  color: var(--orange);
+}
+.cover i {
+  height: 6.4cqw;
+}

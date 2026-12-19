@@ -11,6 +11,7 @@ import Coachbuilding from "./programs/Coachbuilding";
 import DaftarTonton from "./programs/DaftarTonton";
 import LeadTime from "./programs/LeadTime";
 import Music from "./programs/Music";
+import Projects from "./programs/Projects";
 import { programs, type Program, type ProgramId } from "./registry";
 import Wallpaper from "./Wallpaper";
 import Window from "./Window";
@@ -71,6 +72,7 @@ export default function Desktop({ active, onLeave, ref }: Props) {
     about: <About onMusic={() => open("music")} />,
     music: <Music />,
     coachbuilding: <Coachbuilding />,
+    projects: <Projects onOpen={open} />,
   };
 
   return (

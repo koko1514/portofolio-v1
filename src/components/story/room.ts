@@ -238,7 +238,7 @@ const INSIDE = new THREE.Vector3(1.55, 1.2, 1.72);
 const LYING = turn(-Math.PI / 2, 0, 0);
 
 /** The four programs that have a disk on the desk. */
-const DISKS = programs.filter((p) => p.id !== "coachbuilding");
+const DISKS = programs.filter((p) => p.id !== "coachbuilding" && p.id !== "projects");
 
 function createDisk({ id, label, color }: (typeof DISKS)[number]) {
   const group = new THREE.Group();

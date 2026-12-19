@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { person } from "@/lib/data";
 import { deck } from "@/lib/deck";
@@ -183,7 +184,10 @@ export default function Story() {
       )}
 
       <header className={desktop || loader === "on" ? "story-bar is-off" : "story-bar"}>
-        <a href={person.github}>GitHub</a>
+        <Link href="/projects">Projects</Link>
+        <a className="story-github" href={person.github}>
+          GitHub
+        </a>
         <a href={person.linkedin}>LinkedIn</a>
         <span />
         <MusicToggle />

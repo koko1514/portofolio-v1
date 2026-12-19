@@ -258,6 +258,7 @@ html:has(.story)::-webkit-scrollbar {
   .story-bar > .music-toggle {
     padding-block: 12px;
   }
+  .story-bar > .story-github,
   .story-bar button:not(.music-toggle) span {
     display: none;
   }

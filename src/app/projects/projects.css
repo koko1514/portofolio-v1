@@ -1,0 +1,93 @@
+.projects {
+  min-height: 100vh;
+  background: var(--blue);
+}
+.projects-head {
+  padding: clamp(44px, 7vw, 96px) var(--margin) clamp(36px, 5vw, 68px);
+}
+.projects h1 {
+  font: 400 clamp(58px, 11vw, 176px) / 0.95 var(--title);
+}
+.projects-head p {
+  max-width: 34em;
+  margin-top: 20px;
+  font-size: clamp(18px, 1.6vw, 22px);
+  font-weight: 500;
+}
+.projects ul {
+  padding: 0;
+  list-style: none;
+}
+.projects li > a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 46%);
+  align-items: center;
+  gap: clamp(28px, 5vw, 80px);
+  padding: clamp(64px, 8vw, 120px) var(--margin) clamp(36px, 4.5vw, 68px);
+  background: var(--c);
+  color: var(--ink);
+  text-decoration: none;
+  overflow: hidden;
+}
+.projects li > a:focus-visible {
+  outline-color: var(--ink);
+  outline-offset: -8px;
+}
+.projects-words span {
+  font: 28px/1 var(--dots);
+}
+.projects h2 {
+  margin-top: 12px;
+  font: 400 clamp(34px, 4.2vw, 66px) / 1.02 var(--title);
+  text-wrap: balance;
+}
+.projects a:hover h2 {
+  text-decoration: underline;
+  text-decoration-thickness: 0.07em;
+  text-underline-offset: 0.12em;
+}
+.projects-words p {
+  max-width: 32em;
+  margin-top: 18px;
+  font-size: clamp(17px, 1.35vw, 20px);
+  font-weight: 500;
+}
+.projects-words .projects-tools {
+  font: 24px/1.15 var(--dots);
+}
+
+/* the disk waits behind the picture, and rises when you point at the project */
+.projects-picture {
+  position: relative;
+  container-type: inline-size;
+}
+.projects-picture .disk {
+  position: absolute;
+  right: 6%;
+  top: 0;
+  width: 34%;
+  transform: translateY(-22%) rotate(4deg);
+}
+.projects-picture .disk span {
+  font-size: 6.4cqw;
+  border-top-width: 2cqw;
+}
+.projects-picture .cover {
+  position: relative;
+}
+.projects a:hover .disk,
+.projects a:focus-visible .disk {
+  transform: translateY(-42%) rotate(-3deg);
+}
+@media (max-width: 860px) {
+  .projects li > a {
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: 40px;
+    gap: 64px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .projects-picture .disk {
+    transition: none;
+  }
+}

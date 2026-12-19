@@ -3,8 +3,9 @@ import Image from "next/image";
 import Link from "next/link";
 import Cloth from "@/components/project/Cloth";
 import Disk from "@/components/project/Disk";
+import ProjectBar from "@/components/project/ProjectBar";
 import Screenshots from "@/components/project/Screenshots";
-import { coachbuildingShot, person, projectBySlug, projects, type ProjectSlug } from "@/lib/data";
+import { coachbuildingShot, projectBySlug, projects, type ProjectSlug } from "@/lib/data";
 import "./project.css";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -44,13 +45,7 @@ export default async function ProjectPage({ params }: Props) {
   const next = projects[(projects.indexOf(project) + 1) % projects.length];
   return (
     <div className="project" style={{ "--c": project.color } as React.CSSProperties}>
-      <header className="project-bar">
-        <Link href="/#desktop">Back to Aiko OS</Link>
-        <span>
-          <a href={person.github}>GitHub</a>
-          <a href={person.linkedin}>LinkedIn</a>
-        </span>
-      </header>
+      <ProjectBar />
 
       <main>
         <div className="project-head">
