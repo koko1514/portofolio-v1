@@ -266,6 +266,14 @@
   border: 2px solid var(--ink);
   font: 600 15.5px/1.2 var(--text);
   text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+:is(.actions, .choice, .pads) svg {
+  flex: none;
+  margin-block: -7px; /* a tall icon does not make its button taller */
 }
 .actions a + a,
 .actions .quiet {
@@ -505,6 +513,10 @@
   .close-all span {
     display: none;
   }
+  .choice button {
+    gap: 7px;
+    padding-inline: 4px;
+  }
   .os-icons {
     left: 8px;
     right: 8px;
@@ -557,6 +569,11 @@
   }
   .record {
     max-width: 230px;
+  }
+}
+@media (max-width: 400px) {
+  .os-bar summary svg {
+    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {

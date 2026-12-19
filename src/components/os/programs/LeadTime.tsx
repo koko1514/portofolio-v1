@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { useState } from "react";
+import Icon from "@/components/Icon";
 import { useTween } from "@/components/project/use-tween";
 import { DASHBOARD_URL } from "@/lib/data";
 
@@ -26,9 +27,11 @@ export default function LeadTime() {
         </div>
         <div className="choice" role="group" aria-label="Scenario">
           <button aria-pressed={!simulated} onClick={() => setSimulated(false)}>
+            <Icon name="clock" />
             What happened
           </button>
           <button aria-pressed={simulated} onClick={() => setSimulated(true)}>
+            <Icon name="calendar" />
             3-day rule
           </button>
         </div>
@@ -44,8 +47,12 @@ export default function LeadTime() {
           is a simulation, not a production result.
         </p>
         <div className="actions">
-          <Link href="/projects/lead-time">Read the project</Link>
+          <Link href="/projects/lead-time">
+            <Icon name="page" />
+            Read the project
+          </Link>
           <a href={DASHBOARD_URL} target="_blank">
+            <Icon name="chart" />
             Open the dashboard
           </a>
         </div>

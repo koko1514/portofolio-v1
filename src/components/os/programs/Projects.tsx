@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Icon from "@/components/Icon";
 import Cover from "@/components/project/Cover";
 import { projects, toolsOf, type ProjectSlug } from "@/lib/data";
 
@@ -21,7 +22,10 @@ export default function Projects({ onOpen }: { onOpen: (slug: ProjectSlug) => vo
         ))}
       </ul>
       <div className="actions">
-        <Link href="/projects">See them on one page</Link>
+        <Link href="/projects">
+          <Icon name="folder" />
+          See them on one page
+        </Link>
       </div>
     </>
   );

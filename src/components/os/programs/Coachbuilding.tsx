@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import Icon from "@/components/Icon";
 import { coachbuildingShot } from "@/lib/data";
 
 export default function Coachbuilding() {
@@ -20,7 +21,10 @@ export default function Coachbuilding() {
         PostgreSQL.
       </p>
       <div className="actions">
-        <Link href="/projects/coachbuilding">Read the project</Link>
+        <Link href="/projects/coachbuilding">
+          <Icon name="page" />
+          Read the project
+        </Link>
       </div>
     </>
   );

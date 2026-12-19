@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Icon from "@/components/Icon";
 import Screenshots from "@/components/project/Screenshots";
 import { DAFTAR_TONTON_URL } from "@/lib/data";
 
@@ -17,8 +18,12 @@ export default function DaftarTonton() {
           AI coding assistant.
         </p>
         <div className="actions">
-          <Link href="/projects/daftar-tonton">Read the project</Link>
+          <Link href="/projects/daftar-tonton">
+            <Icon name="page" />
+            Read the project
+          </Link>
           <a href={DAFTAR_TONTON_URL} target="_blank">
+            <Icon name="github" />
             See it on GitHub
           </a>
         </div>

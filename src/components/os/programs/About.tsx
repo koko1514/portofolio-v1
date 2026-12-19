@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import Icon from "@/components/Icon";
 import { experience, person } from "@/lib/data";
 import { dither, portraitCrop } from "@/lib/pixels";
 
@@ -34,6 +35,7 @@ export default function About({ onMusic }: { onMusic: () => void }) {
         </div>
         <div className="actions">
           <button className="quiet" onClick={() => setPhoto(!photo)}>
+            <Icon name={photo ? "pixels" : "photo"} />
             {photo ? "Back to pixels" : "Show the photo"}
           </button>
         </div>
@@ -44,10 +46,15 @@ export default function About({ onMusic }: { onMusic: () => void }) {
         <p>Outside work, I love EDM and DJ music.</p>
         <div className="actions">
           <a href={person.linkedin} target="_blank">
+            <Icon name="linkedin" />
             Message me on LinkedIn
           </a>
-          <a href={`mailto:${person.email}`}>Email me</a>
+          <a href={`mailto:${person.email}`}>
+            <Icon name="mail" />
+            Email me
+          </a>
           <button className="quiet" onClick={onMusic}>
+            <Icon name="record" />
             Open Music
           </button>
         </div>

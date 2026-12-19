@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import Icon from "@/components/Icon";
 import { deck } from "@/lib/deck";
 import { PIXEL } from "@/lib/fonts";
 import { PALETTE } from "@/lib/palette";
 
 const PADS = [
-  ["Stab", "#f2a541"],
-  ["Laser", "#e8613c"],
-  ["Toms", "#57b3a6"],
-  ["Sparkle", "#f09aa6"],
-];
+  ["Stab", "#f2a541", "stab"],
+  ["Laser", "#e8613c", "laser"],
+  ["Toms", "#57b3a6", "drum"],
+  ["Sparkle", "#f09aa6", "sparkle"],
+] as const;
 
 function drawRecord(x: CanvasRenderingContext2D, angle: number) {
   const disc = (r: number, fill: string) => {
@@ -94,6 +95,7 @@ export default function Music() {
         </p>
         <div className="actions">
           <button className="play" onClick={deck.toggle}>
+            <Icon name={status === "on" ? "pause" : "play"} />
             {status === "loading" ? "Warming up" : status === "on" ? "Pause" : "Play"}
           </button>
         </div>
@@ -113,12 +115,13 @@ export default function Music() {
           />
         </label>
         <div className="pads">
-          {PADS.map(([name, color], i) => (
+          {PADS.map(([name, color, icon], i) => (
             <button
               key={name}
               style={{ "--c": color } as React.CSSProperties}
               onClick={() => deck.hit(i)}
             >
+              <Icon name={icon} />
               {name}
             </button>
           ))}
