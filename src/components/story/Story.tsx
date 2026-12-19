@@ -260,7 +260,7 @@ export default function Story({ shown }: { shown: boolean }) {
       <noscript>
         <style>
           {
-            ".loader,.ask,.story-bar{display:none!important}.os{opacity:1!important;visibility:visible!important}"
+            ".loader,.ask,.story-bar{display:none!important}.os{opacity:1!important;visibility:visible!important}.os .os-bar,.os .os-icons>*{opacity:1!important;transform:none!important}"
           }
         </style>
       </noscript>

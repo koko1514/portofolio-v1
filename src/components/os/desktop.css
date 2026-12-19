@@ -6,6 +6,7 @@
   border-radius: 26px;
   color: var(--ink);
   background: var(--blue);
+  box-shadow: 0 0 0 30px #120d18; /* the dark of the tube, behind the round corners */
   opacity: 0;
   visibility: hidden;
   transition:
@@ -23,6 +24,45 @@
   width: 100%;
   height: 100%;
   image-rendering: pixelated;
+}
+
+/* the wallpaper is already on the glass when the desktop takes over, so only its own parts arrive */
+.os-bar,
+.os-icons > * {
+  transition:
+    transform 0.28s ease-in,
+    opacity 0.2s;
+}
+.os.is-on .os-bar,
+.os.is-on .os-icons > * {
+  transition:
+    transform 0.5s cubic-bezier(0.16, 1, 0.3, 1) var(--wait, 0s),
+    opacity 0.3s var(--wait, 0s);
+}
+.os:not(.is-on) .os-bar {
+  transform: translateY(-100%);
+}
+.os:not(.is-on) .os-icons > * {
+  transform: translateY(16px);
+  opacity: 0;
+}
+.os-icons > :nth-child(1) {
+  --wait: 0.1s;
+}
+.os-icons > :nth-child(2) {
+  --wait: 0.15s;
+}
+.os-icons > :nth-child(3) {
+  --wait: 0.2s;
+}
+.os-icons > :nth-child(4) {
+  --wait: 0.25s;
+}
+.os-icons > :nth-child(5) {
+  --wait: 0.3s;
+}
+.os-icons > :nth-child(n + 6) {
+  --wait: 0.35s;
 }
 
 /* ---------- menu bar and icons */
@@ -506,6 +546,9 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .os,
+  .os .os-bar.os-bar,
+  .os .os-icons > *,
+  .os.is-on .os-icons > *,
   .portrait canvas + canvas {
     transition: none;
   }

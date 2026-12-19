@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { deck } from "@/lib/deck";
-import { drawWallpaper } from "@/lib/pixels";
+import { drawWallpaper, wallpaperSize } from "@/lib/pixels";
 
 /** Steps at 12 frames a second, like the machine it belongs to, and follows the music when it plays. */
 export default function Wallpaper({ active }: { active: boolean }) {
@@ -13,9 +13,12 @@ export default function Wallpaper({ active }: { active: boolean }) {
     const ctx = canvas.getContext("2d")!;
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     let drawn = -1;
+    let logoY = 0;
     const size = () => {
-      canvas.width = Math.ceil(innerWidth / 4);
-      canvas.height = Math.ceil(innerHeight / 4);
+      const paper = wallpaperSize({ width: innerWidth, height: innerHeight });
+      canvas.width = paper.w;
+      canvas.height = paper.h;
+      logoY = paper.logoY;
       drawn = -1;
     };
     size();
@@ -26,14 +29,9 @@ export default function Wallpaper({ active }: { active: boolean }) {
       deck.tick(now);
       if (drawn >= 0 && (now - drawn < 80 || (still && !deck.playing))) return;
       drawn = now;
-      drawWallpaper(
-        ctx,
-        canvas.width,
-        canvas.height,
-        still ? 0 : now / 1000,
-        innerWidth < innerHeight ? 0.6 : 0.42,
-        { levels: deck.playing ? deck.levels : null },
-      );
+      drawWallpaper(ctx, canvas.width, canvas.height, still ? 0 : now / 1000, logoY, {
+        levels: deck.playing ? deck.levels : null,
+      });
     });
     return () => {
       cancelAnimationFrame(id);

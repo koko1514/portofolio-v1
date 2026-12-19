@@ -123,8 +123,8 @@ function createWall() {
 // it shows the computer's own picture, the world inside it, or a mix while one fades into the other
 const glassShader = `
 varying vec2 v;
-uniform sampler2D picture, world; uniform float time, effect, inside;
-vec3 at(vec2 p) { return mix(texture2D(picture, p).rgb, texture2D(world, p).rgb, inside); }
+uniform sampler2D picture, world; uniform float time, effect, inside; uniform vec2 fit;
+vec3 at(vec2 p) { return mix(texture2D(picture, (p - .5) * fit + .5).rgb, texture2D(world, p).rgb, inside); }
 void main() {
   vec3 raw = at(v);
   vec3 c = vec3(at(v + vec2(.0011, 0)).r, raw.g, at(v - vec2(.0011, 0)).b);
@@ -142,6 +142,13 @@ void main() {
 
 /** Where the glass sits in front of the computer. */
 export const GLASS = 2.55;
+const GLASS_WIDTH = 4.5;
+const GLASS_HEIGHT = 3;
+/** The part of the glass that fills a window of this shape when the camera is right in front of it. */
+export function seenGlass(aspect: number) {
+  const height = Math.min(2.72, 4.15 / aspect);
+  return { height, across: (height * aspect) / GLASS_WIDTH, down: height / GLASS_HEIGHT };
+}
 
 function createComputer(screen: THREE.Texture) {
   const group = new THREE.Group();
@@ -151,12 +158,13 @@ function createComputer(screen: THREE.Texture) {
   box(group, [4.95, 3.4, 0.3], dark, 0, 3.75, 2.2, 0.3);
   for (let i = 0; i < 9; i++) box(group, [0.08, 0.06, 2.6], shade, -2 + i * 0.5, 5.76, -0.3, 0.02);
 
-  const bulge = new THREE.PlaneGeometry(4.5, 3, 40, 30);
+  const bulge = new THREE.PlaneGeometry(GLASS_WIDTH, GLASS_HEIGHT, 40, 30);
   const p = bulge.attributes.position;
   for (let i = 0; i < p.count; i++)
     p.setZ(i, 0.04 - (p.getX(i) ** 2 * 0.022 + p.getY(i) ** 2 * 0.034));
   const glass = {
     picture: { value: screen },
+    fit: { value: new THREE.Vector2(1, 1) }, // how much of the picture the glass shows
     world: { value: null as THREE.Texture | null },
     inside: { value: 0 },
     time: { value: 0 },

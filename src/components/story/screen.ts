@@ -1,9 +1,10 @@
 import { deck } from "@/lib/deck";
 import { PIXEL } from "@/lib/fonts";
-import { seg } from "@/lib/math";
+import { lerp, seg, smooth } from "@/lib/math";
 import { PALETTE, type Ink } from "@/lib/palette";
-import { drawWallpaper, makeCanvas } from "@/lib/pixels";
-import { DIVE, OUT } from "./timeline";
+import { drawWallpaper, makeCanvas, wallpaperSize } from "@/lib/pixels";
+import { seenGlass } from "./room";
+import { DIVE, OUT, type View } from "./timeline";
 
 export const WIDTH = 400;
 export const HEIGHT = 300;
@@ -45,15 +46,60 @@ export function createScreen() {
     /** `flat` goes from 1 to 0 while the loading stripes turn into the hills of the wallpaper. */
     draw(u: number, t: number, flat: number) {
       if (u >= 2.05 && u <= OUT) return loading(u);
-      const back = u > OUT;
-      const diving = u >= DIVE + 0.3;
-      drawWallpaper(ctx, WIDTH, HEIGHT, t, diving ? 0.4 : 0.36, {
+      drawWallpaper(ctx, WIDTH, HEIGHT, t, 0.36, {
         flat,
         levels: deck.playing ? deck.levels : null,
       });
-      if (flat || diving) return;
-      if (back) prompt("That was one disk.", "Scroll to explore the rest", t);
-      else prompt("Odoo Developer, Bandung", u < 1.2 ? "Scroll to start" : "Insert a disk", t);
+      if (flat) return;
+      prompt("Odoo Developer, Bandung", u < 1.2 ? "Scroll to start" : "Insert a disk", t);
+    },
+  };
+}
+
+/**
+ * What it shows after the story. While the camera falls in, the wallpaper moves to exactly where AikoOS
+ * will draw it, with pixels of the same size, so the real desktop can take over without a visible change.
+ */
+export function createLastScreen() {
+  const { canvas, ctx } = makeCanvas(4, 4);
+  const fit = { x: 1, y: 1 };
+  let paper = wallpaperSize({ width: 4, height: 4 });
+  let side = 0;
+  let above = 0;
+
+  return {
+    canvas,
+    /** The share of the canvas that covers the glass: it cannot end in the middle of a pixel. */
+    fit,
+    resize(view: View) {
+      const seen = seenGlass(view.width / view.height);
+      paper = wallpaperSize(view);
+      side = Math.ceil((paper.w * (1 / seen.across - 1)) / 2);
+      above = Math.ceil((paper.h * (1 / seen.down - 1)) / 2);
+      canvas.width = paper.w + side * 2;
+      canvas.height = paper.h + above * 2;
+      fit.x = paper.w / seen.across / canvas.width;
+      fit.y = paper.h / seen.down / canvas.height;
+    },
+    draw(u: number, t: number) {
+      const { width, height } = canvas;
+      const k = smooth(seg(u, DIVE, DIVE + 1.2));
+      const x = Math.round(side * k);
+      const y = Math.round(above * k);
+      drawWallpaper(ctx, width, height, t, lerp(0.36, paper.logoY, k), {
+        levels: deck.playing ? deck.levels : null,
+        box: { x, y, w: width - x * 2, h: height - y * 2 },
+      });
+      const words = 1 - seg(u, DIVE, DIVE + 0.35);
+      if (!words) return;
+      ctx.globalAlpha = words;
+      ctx.font = `${Math.round(height * 0.08)}px ${PIXEL}`;
+      ctx.textAlign = "center";
+      ctx.fillStyle = PALETTE.cream;
+      ctx.fillText("That was one disk.", width / 2, height * 0.55);
+      ctx.fillStyle = PALETTE.orange;
+      if (t % 1.1 < 0.75) ctx.fillText("Scroll to explore the rest", width / 2, height * 0.64);
+      ctx.globalAlpha = 1;
     },
   };
 }

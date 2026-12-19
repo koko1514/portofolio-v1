@@ -5,8 +5,8 @@ import { clamp, lerp, seg, smooth, smoother } from "@/lib/math";
 import type { ProgramId } from "../os/registry";
 import { lens, pixelSize, widen } from "./camera";
 import { createCaptions, createMeter } from "./captions";
-import { createRoom, GLASS } from "./room";
-import { createScreen } from "./screen";
+import { createRoom, GLASS, seenGlass } from "./room";
+import { createLastScreen, createScreen } from "./screen";
 import { DIVE, DROP, END, IN, isSmall, isTall, OUT, TRACK, type View } from "./timeline";
 import { createWorld } from "./world";
 
@@ -40,10 +40,14 @@ export function createEngine(o: Options) {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const screen = createScreen();
-  const screenTexture = new THREE.CanvasTexture(screen.canvas);
-  screenTexture.magFilter = THREE.NearestFilter;
-  screenTexture.minFilter = THREE.LinearFilter;
-  screenTexture.generateMipmaps = false;
+  const lastScreen = createLastScreen();
+  const [screenTexture, lastTexture] = [screen, lastScreen].map(({ canvas: picture }) => {
+    const texture = new THREE.CanvasTexture(picture);
+    texture.magFilter = THREE.NearestFilter;
+    texture.minFilter = THREE.LinearFilter;
+    texture.generateMipmaps = false;
+    return texture;
+  });
   const tube = new THREE.WebGLRenderTarget(400, 266, { magFilter: THREE.NearestFilter });
 
   const room = createRoom(view, screenTexture);
@@ -83,6 +87,8 @@ export function createEngine(o: Options) {
     renderer.setSize(view.width, view.height, false);
     camera.aspect = view.width / view.height;
     room.resize();
+    lastScreen.resize(view);
+    lastTexture.dispose(); // its size has changed
   }
   function jump(screens: number) {
     place = screens;
@@ -152,7 +158,7 @@ export function createEngine(o: Options) {
 
     // `far` fits the whole desk, `near` puts the glass exactly around the window
     const far = Math.max(small ? 28 : 21, (small ? 9.6 : 17.6) / (2 * HALF * aspect));
-    const near = GLASS + Math.min(2.72 / (2 * HALF), 4.15 / (2 * HALF * aspect));
+    const near = GLASS + seenGlass(aspect).height / (2 * HALF);
     const dive =
       u < OUT ? seg(u, 2.15, IN) : u < DIVE ? 1 - seg(u, OUT, OUT + 1.8) : seg(u, DIVE, END - 0.3);
     const e = Math.max(introPull, smoother(dive));
@@ -167,8 +173,13 @@ export function createEngine(o: Options) {
       world.render(tube, 400, 266, fov, 1.5);
     }
     if (inside < 1) {
-      screen.draw(u, still ? 0 : t, flat);
-      screenTexture.needsUpdate = true;
+      const after = u > OUT;
+      if (after) lastScreen.draw(u, still ? 0 : t);
+      else screen.draw(u, still ? 0 : t, flat);
+      const texture = after ? lastTexture : screenTexture;
+      texture.needsUpdate = true;
+      room.glass.picture.value = texture;
+      room.glass.fit.value.set(after ? lastScreen.fit.x : 1, after ? lastScreen.fit.y : 1);
     }
     room.glass.inside.value = inside;
     room.glass.time.value = still ? 0 : t;
