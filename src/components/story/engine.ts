@@ -84,9 +84,10 @@ export function createEngine(o: Options) {
   }
 
   /** The story opens and closes the filter of the music, when the sound is on. */
-  function tone(w: number) {
+  function tone(w: number, introPull: number) {
     if (desktop) return deck.setTone(18000);
-    if (u < IN || u > OUT) return deck.setTone(650); // from the desk you hear a small speaker
+    // from the desk you hear a small speaker, and the sound shrinks with the picture when the story begins
+    if (u < IN || u > OUT) return deck.setTone(1200 * 15 ** introPull);
     const build = seg(w, 11, DROP);
     if (w > 10.6 && w < DROP) return deck.setTone(220 * 16 ** build, 0.25 * (1 - build));
     deck.setTone(w >= DROP && w < 13.2 ? 18000 : 2600);
@@ -182,7 +183,7 @@ export function createEngine(o: Options) {
     const told = u < OUT ? w : 99;
     showCaptions(told);
     showMeter(told, world.daysAt(w));
-    tone(w);
+    tone(w, introPull);
     sway.x += ((still ? 0 : pointer.x) - sway.x) * 0.06;
     sway.y += ((still ? 0 : pointer.y) - sway.y) * 0.06;
 

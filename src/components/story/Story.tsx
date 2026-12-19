@@ -5,11 +5,11 @@ import { person } from "@/lib/data";
 import { deck } from "@/lib/deck";
 import { STRIPES } from "@/lib/palette";
 import Desktop, { type DesktopHandle } from "../os/Desktop";
+import MusicToggle from "../MusicToggle";
 import { isProgram, type ProgramId } from "../os/registry";
 import { captions } from "./content";
 import type { Engine } from "./engine";
 import { createProgress, LANES, loadFonts, loadImage } from "./load";
-import SoundButton from "./SoundButton";
 import { TRACK } from "./timeline";
 import "./story.css";
 
@@ -29,10 +29,20 @@ export default function Story() {
   const engine = useRef<Engine | null>(null);
   /** The visitor is in Aiko OS, whether or not the 3D desk is there yet. */
   const inside = useRef(false);
+  /** Lets the story begin, once the visitor has said yes or no to music. */
+  const answered = useRef<() => void>(null);
 
   const [loader, setLoader] = useState<"on" | "leaving" | "off">("on");
+  const [asking, setAsking] = useState(true);
   const [desktop, setDesktop] = useState(false);
   const [room, setRoom] = useState<"loading" | "ready" | "failed">("loading");
+
+  // browsers only allow sound after a click, so the answer is also what starts the music
+  function answer(music: boolean) {
+    setAsking(false);
+    answered.current?.();
+    if (music) void deck.toggle();
+  }
 
   function enterDesktop(first?: ProgramId) {
     inside.current = true;
@@ -48,6 +58,7 @@ export default function Story() {
     let first: ProgramId | undefined;
 
     async function load() {
+      const answer = new Promise<void>((resolve) => (answered.current = resolve));
       const progress = createProgress(loading.current!, signal);
       const [{ createEngine }, posters, portrait] = await Promise.all([
         import("./engine").then((m) => (progress.set(0, 0.8), m)),
@@ -80,7 +91,7 @@ export default function Story() {
       engine.current = made;
       signal.addEventListener("abort", made.destroy);
       await made.warmUp((v) => progress.set(0, 0.8 + 0.2 * v), signal);
-      if (!inside.current) await progress.full;
+      if (!inside.current) await Promise.all([progress.full, answer]);
       if (signal.aborted) return;
       setRoom("ready");
       if (inside.current) made.start("desktop");
@@ -163,12 +174,22 @@ export default function Story() {
         </div>
       )}
 
+      {loader !== "off" && (
+        <section className={asking ? "ask" : "ask is-off"}>
+          <h2>Want some music with this?</h2>
+          <button onClick={() => answer(true)}>Play the music</button>
+          <button onClick={() => answer(false)}>Keep it quiet</button>
+        </section>
+      )}
+
       <header className={desktop || loader === "on" ? "story-bar is-off" : "story-bar"}>
         <a href={person.github}>GitHub</a>
         <a href={person.linkedin}>LinkedIn</a>
         <span />
-        <SoundButton on="Pause music" />
-        <button onClick={() => engine.current?.toDesktop()}>Open the desktop</button>
+        <MusicToggle />
+        <button onClick={() => engine.current?.toDesktop()}>
+          Open <span>the </span>desktop
+        </button>
       </header>
 
       <div ref={words}>
@@ -200,7 +221,7 @@ export default function Story() {
       <noscript>
         <style>
           {
-            ".loader,.story-bar{display:none!important}.os{opacity:1!important;visibility:visible!important}"
+            ".loader,.ask,.story-bar{display:none!important}.os{opacity:1!important;visibility:visible!important}"
           }
         </style>
       </noscript>

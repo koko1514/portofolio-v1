@@ -4,6 +4,7 @@ import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "reac
 import { person } from "@/lib/data";
 import { deck } from "@/lib/deck";
 import { PALETTE } from "@/lib/palette";
+import MusicToggle from "../MusicToggle";
 import { playGhosts } from "./ghosts";
 import About from "./programs/About";
 import Coachbuilding from "./programs/Coachbuilding";
@@ -94,6 +95,7 @@ export default function Desktop({ active, onLeave, ref }: Props) {
           <strong>Aiko OS</strong>
         )}
         <span />
+        <MusicToggle />
         <a href={person.github}>GitHub</a>
         <a href={person.linkedin}>LinkedIn</a>
       </div>

@@ -43,6 +43,17 @@ button {
   outline: 3px solid var(--orange);
   outline-offset: 3px;
 }
+.music-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .music-toggle span {
+    display: none;
+  }
+}
 .sr-only {
   position: absolute;
   width: 1px;
