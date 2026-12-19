@@ -43,6 +43,31 @@ const ICONS = {
 .###......#####.
 ..####....####..
 ....##....##....`,
+  page: `
+#######...
+#.....##..
+#.....###.
+#........#
+#.####...#
+#........#
+#.######.#
+#........#
+#.######.#
+#........#
+#........#
+##########`,
+  chart: `
+........###
+........###
+....###.###
+....###.###
+....###.###
+###.###.###
+###.###.###
+###.###.###
+###.###.###
+...........
+###########`,
   copy: `
 #######...
 #.....#...
@@ -79,7 +104,13 @@ const ICONS = {
 ...#....`,
 };
 
-export default function Icon({ name }: { name: keyof typeof ICONS }) {
+type Props = {
+  name: keyof typeof ICONS;
+  /** The size of one of its pixels. */
+  pixel?: number;
+};
+
+export default function Icon({ name, pixel = 2 }: Props) {
   const rows = ICONS[name].trim().split("\n");
   const width = rows[0].length;
   const path = rows.flatMap((row, y) =>
@@ -89,8 +120,8 @@ export default function Icon({ name }: { name: keyof typeof ICONS }) {
   );
   return (
     <svg
-      width={width * 2}
-      height={rows.length * 2}
+      width={width * pixel}
+      height={rows.length * pixel}
       viewBox={`0 0 ${width} ${rows.length}`}
       fill="currentColor"
       shapeRendering="crispEdges"

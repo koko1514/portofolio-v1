@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { DAFTAR_TONTON_URL, DASHBOARD_URL, person } from "@/lib/data";
+import Icon from "../Icon";
 import SoundButton from "./SoundButton";
 
 type Caption = {
@@ -31,8 +32,12 @@ export const captions: Caption[] = [
           My Business Analytics final project, on 1,295 anonymised sales orders from a textile
           manufacturer.
         </p>
-        <Link href="/projects/lead-time">Read the project</Link>
+        <Link href="/projects/lead-time">
+          <Icon name="page" />
+          Read the project
+        </Link>
         <a href={DASHBOARD_URL} target="_blank">
+          <Icon name="chart" />
           Open the dashboard
         </a>
       </>
@@ -51,8 +56,12 @@ export const captions: Caption[] = [
           Daftar Tonton is a Windows app. I defined the problem, chose the features, and directed
           the development, with Claude as an AI coding assistant.
         </p>
-        <Link href="/projects/daftar-tonton">Read the project</Link>
+        <Link href="/projects/daftar-tonton">
+          <Icon name="page" />
+          Read the project
+        </Link>
         <a href={DAFTAR_TONTON_URL} target="_blank">
+          <Icon name="github" />
           See it on GitHub
         </a>
       </>
@@ -73,9 +82,13 @@ export const captions: Caption[] = [
       <>
         <p>{person.intro}</p>
         <a href={person.linkedin} target="_blank">
+          <Icon name="linkedin" />
           Message me on LinkedIn
         </a>
-        <a href={`mailto:${person.email}`}>Email me</a>
+        <a href={`mailto:${person.email}`}>
+          <Icon name="mail" />
+          Email me
+        </a>
       </>
     ),
   },

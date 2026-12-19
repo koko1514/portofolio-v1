@@ -207,11 +207,11 @@ export default function Story({ shown }: { shown: boolean }) {
         <section className={asking ? "ask" : "ask is-off"}>
           <h2>Want some music with this?</h2>
           <button onClick={() => answer(true)}>
-            <Icon name="sound" />
+            <Icon name="sound" pixel={3} />
             Play the music
           </button>
           <button onClick={() => answer(false)}>
-            <Icon name="mute" />
+            <Icon name="mute" pixel={3} />
             Keep it quiet
           </button>
         </section>

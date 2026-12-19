@@ -108,7 +108,10 @@ html:has(.story:not([hidden]))::-webkit-scrollbar {
 }
 .caption :is(a, button),
 .ask button {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  vertical-align: top;
+  gap: 12px;
   margin: 18px 10px 0 0;
   padding: 13px 18px;
   background: var(--orange);
@@ -118,6 +121,11 @@ html:has(.story:not([hidden]))::-webkit-scrollbar {
   line-height: 1.5;
   text-decoration: none;
   pointer-events: auto;
+}
+.caption :is(a, button) svg,
+.ask svg {
+  flex: none;
+  margin-block: -4px; /* a tall icon does not make its button taller */
 }
 .caption a + a,
 .ask button + button {
@@ -176,13 +184,6 @@ html:has(.story:not([hidden]))::-webkit-scrollbar {
     opacity 0.25s,
     visibility 0.25s;
   animation: loader-in 0.5s ease-out 0.9s backwards;
-}
-.ask svg {
-  display: inline-block;
-  width: 24px;
-  height: 21px;
-  margin-right: 12px;
-  vertical-align: -4px;
 }
 .ask.is-off {
   opacity: 0;
@@ -301,18 +302,15 @@ html:has(.story:not([hidden]))::-webkit-scrollbar {
   }
   .caption :is(a, button),
   .ask button {
-    margin-top: 12px;
-    padding: 11px 13px;
-    font-size: 15px;
+    gap: 7px;
+    margin: 12px 4px 0 0;
+    padding: 11px 9px;
+    font-size: 14px;
   }
-  .ask button {
-    margin-right: 6px;
-  }
+  .caption :is(a, button) svg,
   .ask svg {
-    width: 16px;
-    height: 14px;
-    margin-right: 8px;
-    vertical-align: -2px;
+    width: auto;
+    max-height: 16px;
   }
   .meter {
     left: 18px;
