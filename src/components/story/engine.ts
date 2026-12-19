@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { deck } from "@/lib/deck";
+import { createKeySound } from "@/lib/key-sound";
 import { clamp, lerp, seg, smooth, smoother } from "@/lib/math";
 import type { ProgramId } from "../os/registry";
 import { lens, pixelSize, widen } from "./camera";
@@ -58,6 +59,11 @@ export function createEngine(o: Options) {
   let desktop = false;
   let desktopSince = 0;
   let hovered: ProgramId | null = null;
+  let under: number | null = null; // the key below the pointer
+  let held: number | null = null; // the key that is pressed
+  let typed = false; // the last press landed on a key
+  let touch = false;
+  const keySound = createKeySound();
   const pointer = { x: 0, y: 0 };
   const sway = { x: 0, y: 0 };
   let last = performance.now();
@@ -78,7 +84,8 @@ export function createEngine(o: Options) {
     if (desktop === open) return;
     desktop = open;
     desktopSince = performance.now();
-    hovered = null;
+    hovered = under = null;
+    release();
     document.body.style.cursor = "";
     o.onDesktop(open);
   }
@@ -124,7 +131,8 @@ export function createEngine(o: Options) {
     const aspect = camera.aspect;
     const small = isSmall(view);
     const narrow = aspect < 1.35;
-    room.update(u, hovered);
+    if (!atDesk()) under = null;
+    room.update(u, hovered, under, held);
 
     // `far` fits the whole desk, `near` puts the glass exactly around the window
     const far = Math.max(small ? 28 : 21, (small ? 9.6 : 17.6) / (2 * HALF * aspect));
@@ -192,17 +200,55 @@ export function createEngine(o: Options) {
     else drawDesk(w, t, introPull, flat);
   }
 
-  const pick = (e: MouseEvent) => (u > 1.4 ? null : room.diskAt(e.clientX, e.clientY, camera));
+  /** The camera looks at the desk, before or after the story, so the keyboard can be used. */
+  const atDesk = () => u < 2.05 || (u > OUT + 1.8 && u < DIVE + 0.3);
+  function pick(e: MouseEvent) {
+    if (!atDesk()) return {};
+    const { disk, key } = room.at(e.clientX, e.clientY, camera);
+    return { disk: u > 1.4 ? undefined : disk, key };
+  }
+  function press(key: number) {
+    const { pitch, side } = room.press(key);
+    keySound.play("down", pitch, side);
+    return () => keySound.play("up", pitch, side);
+  }
+  let lift: (() => void) | null = null;
+  function release() {
+    held = null;
+    lift?.();
+    lift = null;
+  }
+  const onDown = (e: PointerEvent) => {
+    touch = e.pointerType === "touch";
+    typed = false;
+    // a finger may be about to scroll, so a touch waits for the click
+    if (touch || e.button !== 0) return;
+    const { key } = pick(e);
+    if (key === undefined) return;
+    typed = true;
+    held = key;
+    lift = press(key);
+  };
   const onMove = (e: PointerEvent) => {
     pointer.x = e.clientX / view.width - 0.5;
     pointer.y = e.clientY / view.height - 0.5;
     if (desktop) return;
-    hovered = e.target === canvas ? pick(e) : null;
-    document.body.style.cursor = hovered ? "pointer" : "";
+    const { disk, key } = e.target === canvas ? pick(e) : {};
+    hovered = held === null ? (disk ?? null) : null;
+    under = e.pointerType === "touch" ? null : (key ?? null);
+    // sliding over the keys with the button down plays them one after another
+    if (held !== null && under !== null && under !== held) {
+      release();
+      held = under;
+      lift = press(held);
+    }
+    document.body.style.cursor = hovered || under !== null ? "pointer" : "";
   };
   const onClick = (e: MouseEvent) => {
-    const id = pick(e);
-    if (id === "lead-time") scrollTo({ top: 2.2 * unit, behavior: "smooth" });
+    if (typed) return;
+    const { disk: id, key } = pick(e);
+    if (key !== undefined && touch) setTimeout(press(key), 110);
+    else if (id === "lead-time") scrollTo({ top: 2.2 * unit, behavior: "smooth" });
     else if (id) {
       o.onPick(id);
       jump(END + 0.25);
@@ -212,6 +258,10 @@ export function createEngine(o: Options) {
   size();
   addEventListener("resize", size);
   addEventListener("pointermove", onMove, { passive: true });
+  canvas.addEventListener("pointerdown", onDown);
+  addEventListener("pointerup", release);
+  addEventListener("pointercancel", release);
+  addEventListener("blur", release);
   canvas.addEventListener("click", onClick);
 
   return {
@@ -246,7 +296,12 @@ export function createEngine(o: Options) {
       cancelAnimationFrame(frameId);
       removeEventListener("resize", size);
       removeEventListener("pointermove", onMove);
+      canvas.removeEventListener("pointerdown", onDown);
+      removeEventListener("pointerup", release);
+      removeEventListener("pointercancel", release);
+      removeEventListener("blur", release);
       canvas.removeEventListener("click", onClick);
+      keySound.stop();
       document.body.style.cursor = "";
       deck.setTone(18000);
       renderer.dispose();

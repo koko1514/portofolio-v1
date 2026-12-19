@@ -180,22 +180,40 @@ function createComputer(screen: THREE.Texture) {
   return { group, glass, glow, led };
 }
 
+const KEY_TOP = 0.28;
+const DIP = 0.08; // how far a key sinks under the pointer
+const PRESS = 0.15; // and when it is pressed
+type Key = {
+  mesh: THREE.Mesh;
+  target: THREE.Mesh;
+  depth: number;
+  /** A quick tap still keeps the key down until this time. */
+  until: number;
+};
+
 function createKeyboard() {
   const group = new THREE.Group();
   group.position.set(0, 0.22, 4.5);
   group.rotation.x = 0.1;
   box(group, [6, 0.42, 2], beige, 0, 0, 0, 0.14);
   const light = paint("#f3ead3");
-  const keys: THREE.Mesh[] = [];
+  const keys: Key[] = [];
+  function key(width: number, material: THREE.Material, x: number, z: number) {
+    const mesh = box(group, [width, 0.2, 0.34], material, x, KEY_TOP, z, 0.06);
+    // the pointer meets this still box, which also fills the gaps, so a sinking key cannot slip away from it
+    const target = new THREE.Mesh(new THREE.BoxGeometry(width + 0.07, 0.2, 0.43));
+    target.position.copy(mesh.position);
+    target.visible = false;
+    group.add(target);
+    keys.push({ mesh, target, depth: 0, until: 0 });
+  }
   for (let row = 0; row < 3; row++)
     for (let i = 0; i < 14; i++) {
       const colour =
         i === 0 ? paint("#57b3a6") : i === 13 ? paint("#e8613c") : i < 2 ? shade : light;
-      keys.push(
-        box(group, [0.33, 0.2, 0.34], colour, -2.6 + i * 0.4, 0.28, -0.66 + row * 0.43, 0.06),
-      );
+      key(0.33, colour, -2.6 + i * 0.4, -0.66 + row * 0.43);
     }
-  keys.push(box(group, [3.1, 0.2, 0.34], shade, 0, 0.28, 0.63, 0.06));
+  key(3.1, shade, 0, 0.63);
   return { group, keys };
 }
 
@@ -213,7 +231,7 @@ const WIDE = [
   spot(-7.1, 0.82, 1.7, turn(-0.2, 0.3, -0.04)),
 ];
 const SMALL = [0.1, -0.06, 0.05, -0.1].map((tilt, i) =>
-  spot(-2.85 + i * 1.9, 0.5, 6.9, turn(-1, 0, tilt)),
+  spot(-2.64 + i * 1.76, 0.5, 8.2, turn(-1, 0, tilt)),
 );
 const DRIVE = new THREE.Vector3(1.55, 1.2, 4);
 const INSIDE = new THREE.Vector3(1.55, 1.2, 1.72);
@@ -276,7 +294,7 @@ export function createRoom(view: View, screen: THREE.Texture) {
 
   const disks = DISKS.map(createDisk);
   for (const d of disks) scene.add(d.group);
-  const targets = disks.flatMap((d) => d.parts);
+  const targets = [...disks.flatMap((d) => d.parts), ...keyboard.keys.map((k) => k.target)];
   const ray = new THREE.Raycaster();
   let small: boolean | null = null;
 
@@ -288,14 +306,23 @@ export function createRoom(view: View, screen: THREE.Texture) {
       small = isSmall(view);
       wall.write(small);
     },
-    /** The disk under a point of the window, if any. */
-    diskAt(x: number, y: number, camera: THREE.Camera): ProgramId | null {
+    /** The disk or the key under a point of the window, if any. */
+    at(x: number, y: number, camera: THREE.Camera): { disk?: ProgramId; key?: number } {
       const at = new THREE.Vector2((x / view.width) * 2 - 1, 1 - (y / view.height) * 2);
       ray.setFromCamera(at, camera);
       const hit = ray.intersectObjects(targets, false)[0]?.object;
-      return disks.find((d) => d.parts.some((p) => p === hit))?.id ?? null;
+      const key = keyboard.keys.findIndex((k) => k.target === hit);
+      if (key >= 0) return { key };
+      return { disk: disks.find((d) => d.parts.some((p) => p === hit))?.id };
     },
-    update(u: number, hovered: ProgramId | null) {
+    /** Pushes a key down, and tells how it should sound: long keys are lower, and it comes from its own side. */
+    press(index: number) {
+      const key = keyboard.keys[index];
+      key.until = performance.now() + 110;
+      const long = index === keyboard.keys.length - 1;
+      return { pitch: long ? 0.72 : 1 + ((index * 7) % 5) * 0.02, side: key.mesh.position.x / 3 };
+    },
+    update(u: number, hovered: ProgramId | null, under: number | null, held: number | null) {
       // it starts at night, then the stripes run in and bring the light with them
       const light = smooth(seg(u, 0.2, 1.15));
       daylight.intensity = 0.16 + (1.7 - 0.16) * light;
@@ -328,10 +355,14 @@ export function createRoom(view: View, screen: THREE.Texture) {
       const reading = u < 2.5 && Math.sin(u * 160) > 0;
       computer.led.emissiveIntensity = u > 2.06 && u < OUT + 1.2 ? (reading ? 0.3 : 2) : 0;
       const typing = 0.13 * Math.sin(Math.PI * seg(u, 0.05, 1.4));
-      for (const key of keyboard.keys) {
-        const wave = Math.sin(key.position.x * 1.3 + key.position.z * 2 - u * 13);
-        key.position.y = 0.28 - Math.max(0, wave) * typing;
-      }
+      const now = performance.now();
+      keyboard.keys.forEach((key, i) => {
+        const { position } = key.mesh;
+        const wave = Math.max(0, Math.sin(position.x * 1.3 + position.z * 2 - u * 13)) * typing;
+        const goal = i === held || now < key.until ? PRESS : i === under ? DIP : 0;
+        key.depth += (goal - key.depth) * (goal > key.depth ? 0.6 : 0.25);
+        position.y = KEY_TOP - Math.max(wave, key.depth);
+      });
     },
   };
 }
