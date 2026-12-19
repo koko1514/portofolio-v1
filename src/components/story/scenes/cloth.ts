@@ -16,6 +16,7 @@ export const CUT = SIMULATED * DAY;
 const THICK = 2.3;
 const THIN = 0.52;
 const SIDES = 180;
+const LAST_TURN = 2 * Math.PI * THIN;
 
 function canvasTexture(canvas: HTMLCanvasElement) {
   const texture = new THREE.CanvasTexture(canvas);
@@ -223,11 +224,15 @@ export function createCloth() {
       const length = lengthAt(w);
       bend(length, w, t);
 
-      const r = lerp(THICK, THIN, length / FULL);
+      // the last turn lies flat on the tube, so the roll no longer gets thinner there
+      const left = FULL - length;
+      const r = lerp(THIN, THICK, Math.max(0, left - LAST_TURN) / (FULL - LAST_TURN));
       // how far the roll still has to turn. without slipping, that is also how much cloth is wound around it,
       // so in the last turn the cloth peels off the tube until its edge is reached
-      const wound = (FULL / (THICK - THIN)) * Math.log(r / THIN);
-      roll.position.set(0, r - 0.05, -length - r * 0.2);
+      const wound =
+        Math.min(left, LAST_TURN) / THIN +
+        ((FULL - LAST_TURN) / (THICK - THIN)) * Math.log(r / THIN);
+      roll.position.set(0, r - 0.05, -length);
       roll.scale.set(1, r, r);
       roll.rotation.x = wound + Math.PI / 2;
       tubeGeometry.setDrawRange(0, Math.ceil(Math.min(1, wound / (2 * Math.PI)) * SIDES) * 6);
