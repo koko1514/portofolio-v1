@@ -6,6 +6,7 @@ import { person } from "@/lib/data";
 import { deck } from "@/lib/deck";
 import { STRIPES } from "@/lib/palette";
 import Desktop, { type DesktopHandle } from "../os/Desktop";
+import ContactMenu from "../ContactMenu";
 import MusicToggle from "../MusicToggle";
 import { isProgram, type ProgramId } from "../os/registry";
 import { captions } from "./content";
@@ -185,10 +186,7 @@ export default function Story() {
 
       <header className={desktop || loader === "on" ? "story-bar is-off" : "story-bar"}>
         <Link href="/projects">Projects</Link>
-        <a className="story-github" href={person.github}>
-          GitHub
-        </a>
-        <a href={person.linkedin}>LinkedIn</a>
+        <ContactMenu />
         <span />
         <MusicToggle />
         <button onClick={() => engine.current?.toDesktop()}>

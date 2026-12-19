@@ -38,7 +38,8 @@ html:has(.story)::-webkit-scrollbar {
 .story-bar > span {
   flex: 1;
 }
-.story-bar > :is(a, button) {
+.story-bar > :is(a, button),
+.story-bar summary {
   padding: 10px 13px;
   background: var(--ink);
   color: var(--cream);
@@ -47,12 +48,19 @@ html:has(.story)::-webkit-scrollbar {
   text-decoration: none;
 }
 .story-bar > button:last-child,
-.story-bar > :is(a, button):hover {
+.story-bar > :is(a, button):hover,
+.story-bar summary:hover,
+.story-bar [open] > summary {
   background: var(--cream);
   color: var(--ink);
 }
 .story-bar > button:last-child:hover {
   background: var(--orange);
+}
+
+.story-bar .contact > div {
+  left: 0;
+  right: auto;
 }
 
 /* ---------- the words of the story */
@@ -252,14 +260,21 @@ html:has(.story)::-webkit-scrollbar {
     padding: 12px 16px;
     font-size: 14px;
   }
-  .story-bar > :is(a, button) {
+  .story-bar > :is(a, button),
+  .story-bar summary {
     padding: 10px 9px;
   }
   .story-bar > .music-toggle {
     padding-block: 12px;
   }
-  .story-bar > .story-github,
-  .story-bar button:not(.music-toggle) span {
+  .story-bar > .contact {
+    position: static;
+  }
+  .story-bar .contact > div {
+    left: 16px;
+    top: calc(100% - 4px);
+  }
+  .story-bar > button:not(.music-toggle) span {
     display: none;
   }
   .caption,

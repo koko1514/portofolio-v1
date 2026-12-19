@@ -44,7 +44,7 @@
 }
 .os-bar > strong,
 .os-bar > button,
-.os-bar > a {
+.os-bar summary {
   display: flex;
   align-items: center;
   gap: 9px;
@@ -54,8 +54,12 @@
   font-weight: 400;
   text-decoration: none;
 }
+.os-bar > .contact {
+  height: 100%;
+}
 .os-bar > button:hover,
-.os-bar > a:hover {
+.os-bar summary:hover,
+.os-bar [open] > summary {
   background: var(--ink);
   color: var(--cream);
 }
@@ -442,7 +446,8 @@
     padding: 0 4px;
     font-size: 22px;
   }
-  .os-bar > :is(strong, button, a) {
+  .os-bar > :is(strong, button),
+  .os-bar summary {
     padding: 0 9px;
   }
   .os-icons {

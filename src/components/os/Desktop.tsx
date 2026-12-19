@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
-import { person } from "@/lib/data";
 import { deck } from "@/lib/deck";
 import { PALETTE } from "@/lib/palette";
+import ContactMenu from "../ContactMenu";
 import MusicToggle from "../MusicToggle";
 import { playGhosts } from "./ghosts";
 import About from "./programs/About";
@@ -98,8 +98,7 @@ export default function Desktop({ active, onLeave, ref }: Props) {
         )}
         <span />
         <MusicToggle />
-        <a href={person.github}>GitHub</a>
-        <a href={person.linkedin}>LinkedIn</a>
+        <ContactMenu />
       </div>
 
       <nav className="os-icons" aria-label="Programs" ref={icons}>

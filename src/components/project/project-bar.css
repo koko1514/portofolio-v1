@@ -1,4 +1,6 @@
 .project-bar {
+  position: relative;
+  z-index: 5;
   display: flex;
   justify-content: space-between;
   gap: 16px;
@@ -8,23 +10,23 @@
   font: 24px/1.5 var(--dots);
   white-space: nowrap;
 }
-.project-bar a {
+.project-bar :is(a, summary):not(.contact div a) {
   display: inline-block;
   text-decoration: none;
 }
-.project-bar a:hover,
+.project-bar > a:hover,
+.project-bar nav > a:hover,
+.project-bar summary:hover,
+.project-bar [open] > summary,
 .project-bar [aria-current] {
   color: var(--orange);
 }
-.project-bar a:focus-visible {
+.project-bar > a:focus-visible,
+.project-bar nav > a:focus-visible,
+.project-bar summary:focus-visible {
   outline-color: var(--orange);
 }
 .project-bar nav {
   display: flex;
   gap: 20px;
-}
-@media (max-width: 480px) {
-  .project-bar > a span {
-    display: none;
-  }
 }

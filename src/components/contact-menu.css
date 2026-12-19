@@ -1,0 +1,52 @@
+.contact {
+  position: relative;
+}
+.contact > summary {
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+}
+.contact > summary::-webkit-details-marker {
+  display: none;
+}
+.contact > div {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 8px);
+  right: 0;
+  width: min(290px, 100vw - 32px);
+  background: var(--cream);
+  border: 2px solid var(--ink);
+  color: var(--ink);
+  font: 450 15px/1.4 var(--text);
+  white-space: normal;
+}
+.contact > div > * {
+  display: block;
+  width: 100%;
+  padding: 11px 14px;
+  background: none;
+  color: inherit;
+  text-align: left;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.contact > div > * + * {
+  border-top: 2px solid var(--ink);
+}
+.contact b {
+  display: block;
+  font: 24px/1.1 var(--dots);
+}
+.contact > div > button {
+  background: var(--orange);
+  font-weight: 600;
+}
+.contact > div > :hover {
+  background: var(--ink);
+  color: var(--cream);
+}
+.contact > div > :focus-visible {
+  outline-color: var(--ink);
+  outline-offset: -5px;
+}

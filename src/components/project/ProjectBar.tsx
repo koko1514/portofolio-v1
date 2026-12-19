@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { person } from "@/lib/data";
+import ContactMenu from "../ContactMenu";
 import "./project-bar.css";
 
 /** The bar above the project list and every project page. */
@@ -13,8 +13,7 @@ export default function ProjectBar({ onList }: { onList?: boolean }) {
         <Link href="/projects" aria-current={onList ? "page" : undefined}>
           Projects
         </Link>
-        <a href={person.github}>GitHub</a>
-        <a href={person.linkedin}>LinkedIn</a>
+        <ContactMenu />
       </nav>
     </header>
   );
