@@ -11,7 +11,9 @@
   white-space: nowrap;
 }
 .project-bar :is(a, summary):not(.contact div a) {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
   text-decoration: none;
 }
 .project-bar > a:hover,
@@ -26,7 +28,17 @@
 .project-bar summary:focus-visible {
   outline-color: var(--orange);
 }
+.project-bar b {
+  font-weight: inherit;
+}
 .project-bar nav {
   display: flex;
   gap: 20px;
+}
+@media (max-width: 480px) {
+  .project-bar > a svg,
+  .project-bar nav > a svg,
+  .project-bar summary svg {
+    display: none;
+  }
 }

@@ -218,12 +218,18 @@ export default function Story({ shown }: { shown: boolean }) {
       )}
 
       <header className={desktop || loader === "on" ? "story-bar is-off" : "story-bar"}>
-        <Link href="/projects">Projects</Link>
+        <Link href="/projects">
+          <Icon name="folder" />
+          Projects
+        </Link>
         <ContactMenu />
         <span />
         <MusicToggle />
         <button onClick={() => engine.current?.toDesktop()}>
-          Open <span>the </span>desktop
+          <Icon name="desktop" />
+          <b>
+            Open <span>the </span>desktop
+          </b>
         </button>
       </header>
 

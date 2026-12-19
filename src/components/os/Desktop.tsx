@@ -113,7 +113,7 @@ export default function Desktop({ active, onLeave, ref }: Props) {
           </button>
         )}
         <MusicToggle />
-        <ContactMenu icon />
+        <ContactMenu />
       </div>
 
       <nav className="os-icons" aria-label="Programs" ref={icons}>

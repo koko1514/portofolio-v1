@@ -8,7 +8,7 @@ import "./contact-menu.css";
 const short = (url: string) => url.replace(/^https:\/\/(www\.)?|\/$/g, "");
 
 /** The ways to reach me, behind one button in every top bar. It also opens without JavaScript. */
-export default function ContactMenu({ icon }: { icon?: boolean }) {
+export default function ContactMenu() {
   const menu = useRef<HTMLDetailsElement>(null);
   const [copied, setCopied] = useState(false);
 
@@ -42,7 +42,7 @@ export default function ContactMenu({ icon }: { icon?: boolean }) {
       }}
     >
       <summary>
-        {icon && <Icon name="mail" />}
+        <Icon name="mail" />
         Contact
       </summary>
       <div>

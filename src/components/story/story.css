@@ -40,6 +40,9 @@ html:has(.story:not([hidden]))::-webkit-scrollbar {
 }
 .story-bar > :is(a, button),
 .story-bar summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
   padding: 10px 13px;
   background: var(--ink);
   color: var(--cream);
@@ -61,6 +64,11 @@ html:has(.story:not([hidden]))::-webkit-scrollbar {
 .story-bar .contact > div {
   left: 0;
   right: auto;
+}
+
+.story-bar b {
+  font-weight: inherit;
+  white-space: nowrap;
 }
 
 /* ---------- the words of the story */
@@ -337,5 +345,12 @@ html:has(.story:not([hidden]))::-webkit-scrollbar {
   .loader > * {
     animation: none;
     transition: none;
+  }
+}
+@media (max-width: 480px) {
+  .story-bar > a svg,
+  .story-bar summary svg,
+  .story-bar > button:last-child svg {
+    display: none;
   }
 }
