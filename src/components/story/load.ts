@@ -1,10 +1,23 @@
 import { DISPLAY, PIXEL } from "@/lib/fonts";
 
 export const LANES = ["3D room", "Lettering", "Posters", "Portrait"];
-const SPEED = [1, 1.35, 0.85, 0.7]; // lanes per second at most, so a cached page still shows the stripes run
+const SPEED = [0.8, 1, 0.68, 0.58]; // lanes per second at most, so a cached page still shows the stripes run
 
-/** Four stripes, four real downloads. Each stripe is as long as the part of its file that has arrived. */
-export function createProgress(lanes: HTMLElement[], signal: AbortSignal) {
+const PICK_UP = 0.6; // seconds the stripes take to reach full speed
+const HOLD = 350; // ms that 100% stays readable
+
+/**
+ * Four stripes, four real downloads. Each stripe is as long as the part of its file that has arrived,
+ * and the number is the average of the four. They start once the loading screen has faded in.
+ */
+export function createProgress(loader: HTMLElement, signal: AbortSignal) {
+  const lanes = [...loader.querySelectorAll<HTMLElement>(":scope > div")];
+  const total = loader.querySelector("b")!;
+  let entered = false;
+  void Promise.allSettled(loader.getAnimations({ subtree: true }).map((a) => a.finished)).then(
+    () => (entered = true),
+  );
+  let running = 0;
   const real = [0, 0, 0, 0];
   const shown = [0, 0, 0, 0];
   let last = performance.now();
@@ -13,11 +26,15 @@ export function createProgress(lanes: HTMLElement[], signal: AbortSignal) {
       if (signal.aborted) return;
       const dt = clampTime(now - last);
       last = now;
+      if (entered) running += dt;
+      const pace = Math.min(1, running / PICK_UP);
       lanes.forEach((lane, i) => {
-        shown[i] = Math.min(1, real[i], shown[i] + dt * SPEED[i]);
+        shown[i] = Math.min(1, real[i], shown[i] + dt * SPEED[i] * pace);
         lane.style.setProperty("--p", `${shown[i] * 100}%`);
       });
-      if (shown.every((v) => v >= 1)) resolve();
+      const sum = shown.reduce((a, b) => a + b, 0);
+      total.textContent = String(Math.floor((sum / shown.length) * 100));
+      if (shown.every((v) => v >= 1)) setTimeout(resolve, HOLD);
       else requestAnimationFrame(tick);
     });
   });

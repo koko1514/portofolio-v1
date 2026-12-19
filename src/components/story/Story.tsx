@@ -24,7 +24,7 @@ export default function Story() {
   const track = useRef<HTMLDivElement>(null);
   const words = useRef<HTMLDivElement>(null);
   const meter = useRef<HTMLDivElement>(null);
-  const lanes = useRef<HTMLDivElement>(null);
+  const loading = useRef<HTMLDivElement>(null);
   const desk = useRef<DesktopHandle>(null);
   const engine = useRef<Engine | null>(null);
   /** The visitor is in Aiko OS, whether or not the 3D desk is there yet. */
@@ -48,10 +48,7 @@ export default function Story() {
     let first: ProgramId | undefined;
 
     async function load() {
-      const progress = createProgress(
-        [...(lanes.current?.children ?? [])] as HTMLElement[],
-        signal,
-      );
+      const progress = createProgress(loading.current!, signal);
       const [{ createEngine }, posters, portrait] = await Promise.all([
         import("./engine").then((m) => (progress.set(0, 0.8), m)),
         loadImage("/img/posters.webp", signal, (v) => progress.set(2, v)),
@@ -145,7 +142,7 @@ export default function Story() {
 
       {loader !== "off" && (
         <div
-          ref={lanes}
+          ref={loading}
           className={loader === "leaving" ? "loader is-leaving" : "loader"}
           role="status"
           aria-label="Loading the 3D desk"
@@ -154,13 +151,16 @@ export default function Story() {
           }}
         >
           {LANES.map((name, i) => (
-            <div key={name} style={{ "--c": STRIPES[i] } as React.CSSProperties}>
+            <div key={name} style={{ "--c": STRIPES[i], "--i": i } as React.CSSProperties}>
               <span>{name}</span>
               <i aria-hidden="true">
                 <span>{name}</span>
               </i>
             </div>
           ))}
+          <p aria-hidden="true">
+            <b>0</b>%
+          </p>
         </div>
       )}
 
