@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import JsonLd from "@/components/JsonLd";
 import Cloth from "@/components/project/Cloth";
 import Disk from "@/components/project/Disk";
 import ProjectBar from "@/components/project/ProjectBar";
 import Screenshots from "@/components/project/Screenshots";
 import { coachbuildingShot, projectBySlug, projects, type ProjectSlug } from "@/lib/data";
+import { pageMetadata, projectData } from "@/lib/seo";
 import "./project.css";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -15,12 +17,9 @@ export const generateStaticParams = () => projects.map(({ slug }) => ({ slug }))
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const project = projectBySlug((await params).slug)!;
-  const url = `/projects/${project.slug}`;
   return {
     title: project.name,
-    description: project.lede,
-    alternates: { canonical: url },
-    openGraph: { type: "article", url, title: project.name, description: project.lede },
+    ...pageMetadata(`/projects/${project.slug}`, project.name, project.lede, "article"),
   };
 }
 
@@ -45,6 +44,7 @@ export default async function ProjectPage({ params }: Props) {
   const next = projects[(projects.indexOf(project) + 1) % projects.length];
   return (
     <div className="project" style={{ "--c": project.color } as React.CSSProperties}>
+      <JsonLd data={projectData(project)} />
       <ProjectBar />
 
       <main>

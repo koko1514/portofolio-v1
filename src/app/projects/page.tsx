@@ -4,6 +4,7 @@ import Cover from "@/components/project/Cover";
 import Disk from "@/components/project/Disk";
 import ProjectBar from "@/components/project/ProjectBar";
 import { person, projects, toolsOf } from "@/lib/data";
+import { pageMetadata } from "@/lib/seo";
 import "./projects.css";
 
 const title = "Projects";
@@ -11,9 +12,7 @@ const description = `Every project in the portfolio of ${person.shortName}, with
 
 export const metadata: Metadata = {
   title,
-  description,
-  alternates: { canonical: "/projects" },
-  openGraph: { type: "website", url: "/projects", title, description },
+  ...pageMetadata("/projects", title, description),
 };
 
 export default function ProjectsPage() {
