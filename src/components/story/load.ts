@@ -5,7 +5,7 @@ export const LANES = [
   "Sergius Aiko Wicaksono",
   "Odoo Developer",
   "Information Systems",
-  "EDM on repeat",
+  "Based in Bandung",
 ];
 const SPEED = [0.8, 1, 0.68, 0.58]; // lanes per second at most, so a cached page still shows the stripes run
 
