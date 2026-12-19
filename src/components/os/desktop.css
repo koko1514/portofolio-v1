@@ -18,6 +18,9 @@
   visibility: visible;
   transition-delay: 0s;
 }
+.os.is-soft {
+  transition-duration: 0.7s, 0s;
+}
 .os-wallpaper {
   position: absolute;
   inset: 0;

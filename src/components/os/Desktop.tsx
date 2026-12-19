@@ -22,12 +22,14 @@ export type DesktopHandle = { open(id: ProgramId): void; closeAll(): void };
 
 type Props = {
   active: boolean;
+  /** Fades in slowly, over a picture that is not its own wallpaper. */
+  soft?: boolean;
   /** Goes back to the 3D desk. Left out while there is no desk to go back to. */
   onLeave?: () => void;
   ref: Ref<DesktopHandle>;
 };
 
-export default function Desktop({ active, onLeave, ref }: Props) {
+export default function Desktop({ active, soft, onLeave, ref }: Props) {
   // open windows, the last one is on top
   const [stack, setStack] = useState<ProgramId[]>([]);
   const layer = useRef<HTMLDivElement>(null);
@@ -85,7 +87,7 @@ export default function Desktop({ active, onLeave, ref }: Props) {
   };
 
   return (
-    <main className={active ? "os is-on" : "os"} aria-label="AikoOS">
+    <main className={`os ${active ? "is-on" : ""} ${soft ? "is-soft" : ""}`} aria-label="AikoOS">
       <Wallpaper active={active} />
       <div className="os-bar">
         {onLeave ? (

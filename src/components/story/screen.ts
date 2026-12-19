@@ -4,7 +4,7 @@ import { lerp, seg, smooth } from "@/lib/math";
 import { PALETTE, type Ink } from "@/lib/palette";
 import { drawWallpaper, makeCanvas, wallpaperSize } from "@/lib/pixels";
 import { seenGlass } from "./room";
-import { DIVE, OUT, type View } from "./timeline";
+import { OUT, type View } from "./timeline";
 
 export const WIDTH = 400;
 export const HEIGHT = 300;
@@ -81,24 +81,30 @@ export function createLastScreen() {
       fit.x = paper.w / seen.across / canvas.width;
       fit.y = paper.h / seen.down / canvas.height;
     },
-    draw(u: number, t: number) {
+    /** `fall` goes from 0 to 1 while the camera falls in. `told`: the visitor has seen the story. */
+    draw(fall: number, t: number, told: boolean) {
       const { width, height } = canvas;
-      const k = smooth(seg(u, DIVE, DIVE + 1.2));
+      const k = smooth(seg(fall, 0, 0.86));
       const x = Math.round(side * k);
       const y = Math.round(above * k);
       drawWallpaper(ctx, width, height, t, lerp(0.36, paper.logoY, k), {
         levels: deck.sounding ? deck.levels : null,
         box: { x, y, w: width - x * 2, h: height - y * 2 },
       });
-      const words = 1 - seg(u, DIVE, DIVE + 0.35);
+      const words = 1 - seg(fall, 0, 0.25);
       if (!words) return;
       ctx.globalAlpha = words;
       ctx.font = `${Math.round(height * 0.08)}px ${PIXEL}`;
       ctx.textAlign = "center";
       ctx.fillStyle = PALETTE.cream;
-      ctx.fillText("That was one disk.", width / 2, height * 0.55);
+      ctx.fillText(
+        told ? "That was one disk." : "Odoo Developer, Bandung",
+        width / 2,
+        height * 0.55,
+      );
       ctx.fillStyle = PALETTE.orange;
-      if (t % 1.1 < 0.75) ctx.fillText("Scroll to explore the rest", width / 2, height * 0.64);
+      const next = told ? "Scroll to explore the rest" : "Scroll to start";
+      if (t % 1.1 < 0.75) ctx.fillText(next, width / 2, height * 0.64);
       ctx.globalAlpha = 1;
     },
   };

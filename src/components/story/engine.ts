@@ -20,8 +20,8 @@ type Options = {
   meter: HTMLElement;
   images: Images;
   still: boolean;
-  /** The camera entered or left AikoOS. */
-  onDesktop: (open: boolean) => void;
+  /** The camera entered or left AikoOS. `soft`: it fades in over a scene of the story. */
+  onDesktop: (open: boolean, soft: boolean) => void;
   /** Someone picked a disk on the desk. */
   onPick: (id: ProgramId) => void;
 };
@@ -29,6 +29,8 @@ type Options = {
 export type Engine = ReturnType<typeof createEngine>;
 
 const FOV = 32;
+const ZOOM = 1.5; // seconds from the desk straight into the screen
+const FADE = 900; // milliseconds, a little longer than the fade of .is-soft in desktop.css
 const HALF = Math.tan((FOV * Math.PI) / 360); // half the height the desk camera sees at distance 1
 const MELT = 0.7; // screens of scroll in which the glass and the world behind it melt together
 
@@ -63,6 +65,8 @@ export function createEngine(o: Options) {
   let intro = 9; // seconds since the loading stripes handed over
   let desktop = false;
   let desktopSince = 0;
+  let zoom: number | null = null; // from 0 to 1 while a button takes the camera into the screen, without any scrolling
+  let soft = false; // AikoOS fades in over the last picture of the story
   let hovered: ProgramId | null = null;
   let under: number | null = null; // the key below the pointer
   let held: number | null = null; // the key that is pressed
@@ -104,14 +108,32 @@ export function createEngine(o: Options) {
     hovered = under = null;
     release();
     document.body.style.cursor = "";
-    o.onDesktop(open);
+    if (!open) soft = false;
+    o.onDesktop(open, soft);
+  }
+
+  /** Straight to AikoOS: the camera falls into the screen it is looking at, or the scene it is in fades. */
+  function toDesktop() {
+    if (zoom !== null || desktop) return;
+    if (!still && atDesk() && u < DIVE) {
+      zoom = 0;
+      hovered = under = null;
+      release();
+      document.body.style.cursor = "";
+      return;
+    }
+    if (u < DIVE) {
+      soft = true;
+      u = END + 0.2;
+    }
+    jump(END + 0.25);
   }
 
   /** The story opens and closes the filter of the music, when the sound is on. */
-  function tone(w: number, introPull: number) {
+  function tone(w: number, near: number) {
     if (desktop) return deck.setTone(18000);
     // from the desk you hear a small speaker, and the sound shrinks with the picture when the story begins
-    if (u < IN || u > OUT) return deck.setTone(1200 * 15 ** introPull);
+    if (u < IN || u > OUT) return deck.setTone(1200 * 15 ** near);
     const build = seg(w, 11, DROP);
     if (w > 10.6 && w < DROP) return deck.setTone(220 * 16 ** build, 0.25 * (1 - build));
     deck.setTone(w >= DROP && w < 13.2 ? 18000 : 2600);
@@ -161,8 +183,9 @@ export function createEngine(o: Options) {
     // `far` fits the whole desk, `near` puts the glass exactly around the window
     const far = Math.max(small ? 28 : 21, (small ? 9.6 : 17.6) / (2 * HALF * aspect));
     const near = GLASS + seenGlass(aspect).height / (2 * HALF);
-    const dive =
+    const scrolled =
       u < OUT ? seg(u, 2.15, IN) : u < DIVE ? 1 - seg(u, OUT, OUT + 1.8) : seg(u, DIVE, END - 0.3);
+    const dive = Math.max(scrolled, zoom ?? 0);
     const e = Math.max(introPull, smoother(dive));
     const q = 1 - e;
 
@@ -175,8 +198,8 @@ export function createEngine(o: Options) {
       world.render(tube, 400, 266, fov, 1.5);
     }
     if (inside < 1) {
-      const after = u > OUT;
-      if (after) lastScreen.draw(u, still ? 0 : t);
+      const after = u > OUT || zoom !== null;
+      if (after) lastScreen.draw(zoom ?? seg(u, DIVE, END - 0.3), still ? 0 : t, u > OUT);
       else screen.draw(u, still ? 0 : t, flat);
       const texture = after ? lastTexture : screenTexture;
       texture.needsUpdate = true;
@@ -217,17 +240,24 @@ export function createEngine(o: Options) {
     const flat = 1 - smooth(seg(intro, 0.25, 1.05));
     const introPull = 1 - smoother(seg(intro, 0.95, 2.9));
 
-    follow(dt, introPull);
+    if (zoom === null) follow(dt, introPull);
+    else if (!flat) zoom = Math.min(1, zoom + dt / ZOOM);
+    if (zoom === 1) {
+      zoom = null;
+      u = END + 0.2;
+      jump(END + 0.25);
+    }
     const w = Math.min(u - IN, OUT - IN);
     setDesktop(u > END - 0.25);
+    tone(w, Math.max(introPull, smoother(zoom ?? 0)));
+    if (soft && now - desktopSince < FADE) return; // the scene stays as it was below the fade
     const told = u < OUT ? w : 99;
     showCaptions(told);
     showMeter(told, world.daysAt(w));
-    tone(w, introPull);
     sway.x += ((still ? 0 : pointer.x) - sway.x) * 0.06;
     sway.y += ((still ? 0 : pointer.y) - sway.y) * 0.06;
 
-    if (desktop && now - desktopSince > 400) return;
+    if (desktop && (soft || now - desktopSince > 400)) return;
     const deep = u < OUT ? smooth(Math.min(seg(u, IN, IN + MELT), seg(OUT - u, 0, MELT))) : 0;
     if (deep < 1) drawDesk(w, t, introPull, flat);
     if (deep > 0) drawInside(w, t, dt, deep);
@@ -237,7 +267,7 @@ export function createEngine(o: Options) {
   /** The camera looks at the desk, before or after the story, so the keyboard can be used. */
   const atDesk = () => u < 2.05 || (u > OUT + 1.8 && u < DIVE + 0.3);
   function pick(e: MouseEvent) {
-    if (!atDesk()) return {};
+    if (!atDesk() || zoom !== null) return {};
     const { disk, key } = room.at(e.clientX, e.clientY, camera);
     return { disk: u > 1.4 ? undefined : disk, key };
   }
@@ -293,7 +323,7 @@ export function createEngine(o: Options) {
     else if (id === "lead-time") scrollTo({ top: 2.2 * unit, behavior: "smooth" });
     else if (id) {
       o.onPick(id);
-      jump(END + 0.25);
+      toDesktop();
     }
   };
 
@@ -343,6 +373,7 @@ export function createEngine(o: Options) {
         cancelAnimationFrame(frameId);
         release();
         hovered = under = null;
+        zoom = null;
         document.body.style.cursor = "";
         return;
       }
@@ -357,7 +388,7 @@ export function createEngine(o: Options) {
       frame(last);
     },
     toDesk: () => jump(0),
-    toDesktop: () => jump(END + 0.25),
+    toDesktop,
     destroy() {
       cancelAnimationFrame(frameId);
       removeEventListener("resize", size);

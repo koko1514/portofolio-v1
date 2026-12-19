@@ -41,6 +41,7 @@ export default function Story({ shown }: { shown: boolean }) {
   const [loader, setLoader] = useState<"on" | "leaving" | "off">("on");
   const [asking, setAsking] = useState(true);
   const [desktop, setDesktop] = useState(false);
+  const [soft, setSoft] = useState(false);
   const [room, setRoom] = useState<"loading" | "ready" | "failed">("loading");
 
   // browsers only allow sound after a click, so the answer is also what starts the music
@@ -83,7 +84,8 @@ export default function Story({ shown }: { shown: boolean }) {
         images: { posters, portrait },
         still,
         onPick: (id) => (first = id),
-        onDesktop: (open) => {
+        onDesktop: (open, fade) => {
+          setSoft(fade);
           if (open) {
             enterDesktop(first);
             first = undefined;
@@ -261,6 +263,7 @@ export default function Story({ shown }: { shown: boolean }) {
       <Desktop
         ref={desk}
         active={desktop && shown}
+        soft={soft}
         onLeave={room === "ready" ? leaveDesktop : undefined}
       />
       <noscript>
