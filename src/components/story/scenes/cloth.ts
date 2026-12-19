@@ -12,6 +12,11 @@ const SIMULATED = 7.1;
 export const FULL = ACTUAL * DAY;
 export const CUT = SIMULATED * DAY;
 
+// the roll: how thick it is when full, how thick when one last turn is left, and in how many steps that turn opens
+const THICK = 2.3;
+const THIN = 0.52;
+const SIDES = 180;
+
 function canvasTexture(canvas: HTMLCanvasElement) {
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
@@ -129,14 +134,14 @@ export function createCloth() {
 
   const end = rollEnd();
   const roll = new THREE.Group();
-  const tubeGeometry = new THREE.CylinderGeometry(1, 1, 6, 30, 1, true);
+  const tubeGeometry = new THREE.CylinderGeometry(1, 1, 6, SIDES, 1, true);
   const p = tubeGeometry.attributes.position;
   const uv = tubeGeometry.attributes.uv;
   for (let i = 0; i < p.count; i++) uv.setXY(i, 0.5 - p.getY(i) / 6, uv.getX(i) * 3);
   const tube = new THREE.Mesh(tubeGeometry, new THREE.MeshLambertMaterial({ map: rolledCloth() }));
   tube.rotation.z = Math.PI / 2;
   roll.add(tube);
-  for (const e of [-1, 1]) {
+  const caps = [-1, 1].map((e) => {
     const cap = new THREE.Mesh(
       new THREE.CircleGeometry(1, 30),
       new THREE.MeshLambertMaterial({
@@ -148,9 +153,11 @@ export function createCloth() {
     cap.position.x = e * 3.001;
     cap.rotation.y = (e * Math.PI) / 2;
     roll.add(cap);
-  }
+    return cap;
+  });
+  // the cardboard tube in the middle
   const core = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.34, 0.34, 7, 16),
+    new THREE.CylinderGeometry(THIN - 0.02, THIN - 0.02, 7, 24),
     new THREE.MeshLambertMaterial({ color: "#a8643c" }),
   );
   core.rotation.z = Math.PI / 2;
@@ -169,6 +176,7 @@ export function createCloth() {
   group.add(roll, core, dashes, scissors.group, warehouse(end));
 
   function bend(length: number, w: number, t: number) {
+    const settled = smooth(seg(w, 2.95, 3.6)); // the free end starts to move once the tube is gone
     for (const s of strips) {
       const position = s.geometry.attributes.position;
       // the tail falls stripe by stripe, the part that stays sags a little at the cut
@@ -178,8 +186,7 @@ export function createCloth() {
       for (let j = 0; j <= s.steps; j++) {
         const at = Math.min(length, lerp(s.from, s.to, j / s.steps));
         const past = at - CUT;
-        const loose =
-          Math.min(1, (length - at) / 5 + (length >= FULL ? 0.35 : 0)) * Math.min(1, at / 4);
+        const loose = Math.min(1, (length - at) / 5 + 0.35 * settled) * Math.min(1, at / 4);
         let x = s.stripe * 1.5 - 3;
         let y = 0.34 * Math.sin(at * 0.5 - t * 0.9) * loose;
         let z = -at;
@@ -213,20 +220,24 @@ export function createCloth() {
         : lerp(ACTUAL, SIMULATED, smooth(seg(w, 4.45, 5.05))),
     update(w: number, t: number) {
       group.position.y = -95 * seg(w, 6.05, 6.95) ** 2;
-      const rolled = smooth(seg(w, 0.75, 2.95));
       const length = lengthAt(w);
       bend(length, w, t);
 
-      const r = lerp(2.3, 0.36, rolled);
+      const r = lerp(THICK, THIN, length / FULL);
+      // how far the roll still has to turn. without slipping, that is also how much cloth is wound around it,
+      // so in the last turn the cloth peels off the tube until its edge is reached
+      const wound = (FULL / (THICK - THIN)) * Math.log(r / THIN);
       roll.position.set(0, r - 0.05, -length - r * 0.2);
       roll.scale.set(1, r, r);
-      roll.rotation.x = -length / 1.5;
-      roll.visible = rolled < 0.995;
+      roll.rotation.x = wound + Math.PI / 2;
+      tubeGeometry.setDrawRange(0, Math.ceil(Math.min(1, wound / (2 * Math.PI)) * SIDES) * 6);
+      for (const cap of caps) cap.visible = wound > 2 * Math.PI;
 
-      const off = seg(w, 2.95, 3.5);
-      core.position.set(0, 0.36 - off * off * 26, -length - 0.2 - off * 7);
-      core.rotation.x = -length / 1.5 - off * 6;
-      core.visible = rolled > 0.9 && off < 1;
+      const off = seg(w, 2.95, 3.5) ** 2;
+      core.position.copy(roll.position);
+      core.position.y -= off * 26;
+      core.position.z -= off * 7;
+      core.visible = off < 1;
 
       dashes.visible = w > 3.35 && w < 4.46;
       dashes.scale.x = clamp((w - 3.35) / 0.3);
