@@ -13,10 +13,10 @@ const HOLD = 350; // ms that 100% stays readable
 export function createProgress(loader: HTMLElement, signal: AbortSignal) {
   const lanes = [...loader.querySelectorAll<HTMLElement>(":scope > div")];
   const total = loader.querySelector("b")!;
-  let entered = false;
-  void Promise.allSettled(loader.getAnimations({ subtree: true }).map((a) => a.finished)).then(
-    () => (entered = true),
-  );
+  let visible = false;
+  const entered = Promise.allSettled(
+    loader.getAnimations({ subtree: true }).map((a) => a.finished),
+  ).then(() => void (visible = true));
   let running = 0;
   const real = [0, 0, 0, 0];
   const shown = [0, 0, 0, 0];
@@ -26,7 +26,7 @@ export function createProgress(loader: HTMLElement, signal: AbortSignal) {
       if (signal.aborted) return;
       const dt = clampTime(now - last);
       last = now;
-      if (entered) running += dt;
+      if (visible) running += dt;
       const pace = Math.min(1, running / PICK_UP);
       lanes.forEach((lane, i) => {
         shown[i] = Math.min(1, real[i], shown[i] + dt * SPEED[i] * pace);
@@ -39,6 +39,7 @@ export function createProgress(loader: HTMLElement, signal: AbortSignal) {
     });
   });
   return {
+    entered,
     full,
     set: (lane: number, part: number) => void (real[lane] = Math.max(real[lane], part)),
   };

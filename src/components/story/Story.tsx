@@ -55,6 +55,8 @@ export default function Story() {
         loadImage("/img/portrait.webp", signal, (v) => progress.set(3, v)),
         loadFonts((v) => progress.set(1, v)),
       ]);
+      // building the scenes is heavy work, and would make the fade stutter
+      await progress.entered;
       if (signal.aborted) return;
       const made = createEngine({
         canvas: canvas.current!,
@@ -138,7 +140,12 @@ export default function Story() {
       <h1 className="sr-only">
         {person.name}, {person.headline}
       </h1>
-      <canvas ref={canvas} className="story-view" aria-hidden="true" />
+      {/* hidden at first, because the warm-up draws every scene once */}
+      <canvas
+        ref={canvas}
+        className={room === "ready" ? "story-view" : "story-view is-off"}
+        aria-hidden="true"
+      />
 
       {loader !== "off" && (
         <div
