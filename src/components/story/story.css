@@ -177,6 +177,13 @@ html:has(.story:not([hidden]))::-webkit-scrollbar {
     visibility 0.25s;
   animation: loader-in 0.5s ease-out 0.9s backwards;
 }
+.ask svg {
+  display: inline-block;
+  width: 24px;
+  height: 21px;
+  margin-right: 12px;
+  vertical-align: -4px;
+}
 .ask.is-off {
   opacity: 0;
   visibility: hidden;
@@ -297,6 +304,15 @@ html:has(.story:not([hidden]))::-webkit-scrollbar {
     margin-top: 12px;
     padding: 11px 13px;
     font-size: 15px;
+  }
+  .ask button {
+    margin-right: 6px;
+  }
+  .ask svg {
+    width: 16px;
+    height: 14px;
+    margin-right: 8px;
+    vertical-align: -2px;
   }
   .meter {
     left: 18px;

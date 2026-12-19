@@ -22,7 +22,10 @@
 }
 .contact > div > * {
   position: relative;
-  display: block;
+  display: grid;
+  grid-template-columns: 32px 1fr;
+  align-items: center;
+  gap: 14px;
   width: 100%;
   padding: 11px 14px;
   background: var(--cream);
@@ -75,6 +78,9 @@
     animation: none !important;
     transition: none;
   }
+}
+.contact svg {
+  justify-self: center;
 }
 .contact b {
   display: block;

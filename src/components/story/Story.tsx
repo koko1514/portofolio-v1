@@ -7,6 +7,7 @@ import { deck } from "@/lib/deck";
 import { STRIPES } from "@/lib/palette";
 import Desktop, { type DesktopHandle } from "../os/Desktop";
 import ContactMenu from "../ContactMenu";
+import Icon from "../Icon";
 import MusicToggle from "../MusicToggle";
 import { isProgram, type ProgramId } from "../os/registry";
 import { captions } from "./content";
@@ -205,8 +206,14 @@ export default function Story({ shown }: { shown: boolean }) {
       {loader !== "off" && (
         <section className={asking ? "ask" : "ask is-off"}>
           <h2>Want some music with this?</h2>
-          <button onClick={() => answer(true)}>Play the music</button>
-          <button onClick={() => answer(false)}>Keep it quiet</button>
+          <button onClick={() => answer(true)}>
+            <Icon name="sound" />
+            Play the music
+          </button>
+          <button onClick={() => answer(false)}>
+            <Icon name="mute" />
+            Keep it quiet
+          </button>
         </section>
       )}
 

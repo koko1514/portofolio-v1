@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { person } from "@/lib/data";
+import Icon from "./Icon";
 import "./contact-menu.css";
 
 const short = (url: string) => url.replace(/^https:\/\/(www\.)?|\/$/g, "");
@@ -43,18 +44,28 @@ export default function ContactMenu() {
       <summary>Contact</summary>
       <div>
         <a href={`mailto:${person.email}`}>
-          <b>Email</b>
-          {person.email}
+          <Icon name="mail" />
+          <span>
+            <b>Email</b>
+            {person.email}
+          </span>
         </a>
         <a href={person.linkedin} target="_blank">
-          <b>LinkedIn</b>
-          {short(person.linkedin)}
+          <Icon name="linkedin" />
+          <span>
+            <b>LinkedIn</b>
+            {short(person.linkedin)}
+          </span>
         </a>
         <a href={person.github} target="_blank">
-          <b>GitHub</b>
-          {short(person.github)}
+          <Icon name="github" />
+          <span>
+            <b>GitHub</b>
+            {short(person.github)}
+          </span>
         </a>
         <button onClick={copy}>
+          <Icon name={copied ? "check" : "copy"} />
           <span aria-live="polite">
             {copied ? "Email address copied" : "Copy my email address"}
           </span>
