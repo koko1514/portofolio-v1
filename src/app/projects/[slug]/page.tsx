@@ -53,7 +53,7 @@ export default async function ProjectPage({ params }: Props) {
             <h1>{project.title}</h1>
             <p>{project.lede}</p>
             {project.link && (
-              <a className="project-link" href={project.link.href}>
+              <a className="project-link" href={project.link.href} target="_blank">
                 {project.link.label}
               </a>
             )}

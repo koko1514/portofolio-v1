@@ -46,11 +46,11 @@ export default function ContactMenu() {
           <b>Email</b>
           {person.email}
         </a>
-        <a href={person.linkedin}>
+        <a href={person.linkedin} target="_blank">
           <b>LinkedIn</b>
           {short(person.linkedin)}
         </a>
-        <a href={person.github}>
+        <a href={person.github} target="_blank">
           <b>GitHub</b>
           {short(person.github)}
         </a>

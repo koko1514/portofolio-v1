@@ -45,7 +45,9 @@ export default function LeadTime() {
         </p>
         <div className="actions">
           <Link href="/projects/lead-time">Read the project</Link>
-          <a href={DASHBOARD_URL}>Open the dashboard</a>
+          <a href={DASHBOARD_URL} target="_blank">
+            Open the dashboard
+          </a>
         </div>
       </div>
     </div>

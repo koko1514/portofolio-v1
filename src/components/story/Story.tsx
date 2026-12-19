@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { person } from "@/lib/data";
 import { deck } from "@/lib/deck";
 import { STRIPES } from "@/lib/palette";
@@ -21,7 +21,8 @@ function remember(desktop: boolean) {
   if (location.pathname + location.hash !== url) history.replaceState(null, "", url);
 }
 
-export default function Story() {
+/** `shown` is false while another page of the site is open. The story then waits, so coming back needs no loading. */
+export default function Story({ shown }: { shown: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const track = useRef<HTMLDivElement>(null);
   const words = useRef<HTMLDivElement>(null);
@@ -31,6 +32,8 @@ export default function Story() {
   const engine = useRef<Engine | null>(null);
   /** The visitor is in AikoOS, whether or not the 3D desk is there yet. */
   const inside = useRef(false);
+  const visible = useRef(shown);
+  const music = useRef(false);
   /** Lets the story begin, once the visitor has said yes or no to music. */
   const answered = useRef<() => void>(null);
 
@@ -50,7 +53,7 @@ export default function Story() {
     inside.current = true;
     setDesktop(true);
     if (first) setTimeout(() => inside.current && desk.current?.open(first), 260);
-    remember(true);
+    if (visible.current) remember(true);
   }
 
   useEffect(() => {
@@ -91,6 +94,7 @@ export default function Story() {
         },
       });
       engine.current = made;
+      made.show(visible.current);
       signal.addEventListener("abort", made.destroy);
       await made.warmUp((v) => progress.set(0, 0.8 + 0.2 * v), signal);
       if (!inside.current) await Promise.all([progress.full, answer]);
@@ -135,13 +139,35 @@ export default function Story() {
     };
   }, []);
 
+  useLayoutEffect(() => {
+    if (visible.current === shown) return;
+    visible.current = shown;
+    if (!shown) {
+      history.scrollRestoration = "auto";
+      engine.current?.show(false);
+      // the other pages have no pause button
+      music.current = deck.status() !== "off";
+      deck.stop();
+      return;
+    }
+    history.scrollRestoration = "manual";
+    setLoader((now) => (now === "leaving" ? "off" : now)); // its fade stops when the page is hidden
+    const toDesktop = location.hash === "#desktop";
+    engine.current?.show(true, toDesktop);
+    if (toDesktop && !inside.current) {
+      setLoader("off");
+      enterDesktop();
+    }
+    if (music.current && deck.status() === "off") void deck.toggle();
+  }, [shown]);
+
   function leaveDesktop() {
     desk.current?.closeAll();
     engine.current?.toDesk();
   }
 
   return (
-    <div className="story">
+    <div className="story" hidden={!shown}>
       <h1 className="sr-only">
         {person.name}, {person.headline}
       </h1>
@@ -219,7 +245,11 @@ export default function Story() {
       </div>
       {room !== "failed" && <div ref={track} style={{ height: `${TRACK * 100}vh` }} />}
 
-      <Desktop ref={desk} active={desktop} onLeave={room === "ready" ? leaveDesktop : undefined} />
+      <Desktop
+        ref={desk}
+        active={desktop && shown}
+        onLeave={room === "ready" ? leaveDesktop : undefined}
+      />
       <noscript>
         <style>
           {

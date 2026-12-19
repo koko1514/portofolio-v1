@@ -18,7 +18,9 @@ export default function DaftarTonton() {
         </p>
         <div className="actions">
           <Link href="/projects/daftar-tonton">Read the project</Link>
-          <a href={DAFTAR_TONTON_URL}>See it on GitHub</a>
+          <a href={DAFTAR_TONTON_URL} target="_blank">
+            See it on GitHub
+          </a>
         </div>
       </div>
     </div>

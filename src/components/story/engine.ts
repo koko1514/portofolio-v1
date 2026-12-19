@@ -68,8 +68,12 @@ export function createEngine(o: Options) {
   const sway = { x: 0, y: 0 };
   let last = performance.now();
   let frameId = 0;
+  let shown = true; // false while the visitor reads another page of the site
+  let started = false;
+  let place = 0; // how far the page is scrolled, in screens, to return to after that
 
   function size() {
+    if (!shown) return;
     view.width = innerWidth;
     view.height = innerHeight;
     unit = o.track.offsetHeight / TRACK;
@@ -78,7 +82,10 @@ export function createEngine(o: Options) {
     camera.aspect = view.width / view.height;
     room.resize();
   }
-  const jump = (screens: number) => scrollTo({ top: screens * unit, behavior: "instant" });
+  function jump(screens: number) {
+    place = screens;
+    if (shown) scrollTo({ top: screens * unit, behavior: "instant" });
+  }
 
   function setDesktop(open: boolean) {
     if (desktop === open) return;
@@ -179,6 +186,7 @@ export function createEngine(o: Options) {
     const t = now / 1000;
     last = now;
     deck.tick(now);
+    place = scrollY / unit;
 
     intro += dt * (scrollY > 60 ? 2.2 : 1);
     if (scrollY > unit * 2) intro = 9;
@@ -232,7 +240,7 @@ export function createEngine(o: Options) {
   const onMove = (e: PointerEvent) => {
     pointer.x = e.clientX / view.width - 0.5;
     pointer.y = e.clientY / view.height - 0.5;
-    if (desktop) return;
+    if (desktop || !shown) return;
     const { disk, key } = e.target === canvas ? pick(e) : {};
     hovered = held === null ? (disk ?? null) : null;
     under = e.pointerType === "touch" ? null : (key ?? null);
@@ -287,6 +295,29 @@ export function createEngine(o: Options) {
         u = 0;
         intro = still ? 9 : 0;
       }
+      started = true;
+      if (!shown) return;
+      last = performance.now();
+      frame(last);
+    },
+    /** Rests while another page is open, and then carries on from the same place. */
+    show(on: boolean, inDesktop = desktop) {
+      if (shown === on) return;
+      shown = on;
+      if (!on) {
+        cancelAnimationFrame(frameId);
+        release();
+        hovered = under = null;
+        document.body.style.cursor = "";
+        return;
+      }
+      size();
+      if (!started) return;
+      if (inDesktop !== desktop) {
+        place = inDesktop ? END + 0.25 : 0;
+        u = inDesktop ? END + 0.2 : 0;
+      }
+      jump(place);
       last = performance.now();
       frame(last);
     },

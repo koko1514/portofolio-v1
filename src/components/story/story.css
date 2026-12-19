@@ -1,8 +1,8 @@
-html:has(.story) {
+html:has(.story:not([hidden])) {
   background: #120d18;
   scrollbar-width: none;
 }
-html:has(.story)::-webkit-scrollbar {
+html:has(.story:not([hidden]))::-webkit-scrollbar {
   display: none;
 }
 .story {

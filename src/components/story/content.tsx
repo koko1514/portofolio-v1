@@ -32,7 +32,9 @@ export const captions: Caption[] = [
           manufacturer.
         </p>
         <Link href="/projects/lead-time">Read the project</Link>
-        <a href={DASHBOARD_URL}>Open the dashboard</a>
+        <a href={DASHBOARD_URL} target="_blank">
+          Open the dashboard
+        </a>
       </>
     ),
   },
@@ -50,7 +52,9 @@ export const captions: Caption[] = [
           the development, with Claude as an AI coding assistant.
         </p>
         <Link href="/projects/daftar-tonton">Read the project</Link>
-        <a href={DAFTAR_TONTON_URL}>See it on GitHub</a>
+        <a href={DAFTAR_TONTON_URL} target="_blank">
+          See it on GitHub
+        </a>
       </>
     ),
   },
@@ -68,7 +72,9 @@ export const captions: Caption[] = [
     body: (
       <>
         <p>{person.intro}</p>
-        <a href={person.linkedin}>Message me on LinkedIn</a>
+        <a href={person.linkedin} target="_blank">
+          Message me on LinkedIn
+        </a>
         <a href={`mailto:${person.email}`}>Email me</a>
       </>
     ),

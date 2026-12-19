@@ -43,7 +43,9 @@ export default function About({ onMusic }: { onMusic: () => void }) {
         <p>{person.intro}</p>
         <p>Outside work, I love EDM and DJ music.</p>
         <div className="actions">
-          <a href={person.linkedin}>Message me on LinkedIn</a>
+          <a href={person.linkedin} target="_blank">
+            Message me on LinkedIn
+          </a>
           <a href={`mailto:${person.email}`}>Email me</a>
           <button className="quiet" onClick={onMusic}>
             Open Music

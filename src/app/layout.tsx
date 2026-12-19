@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import Home from "@/components/story/Home";
 import { person, SITE_URL } from "@/lib/data";
 import { body, display, pixel } from "@/lib/fonts";
 
@@ -36,6 +37,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="en" className={`${display.variable} ${pixel.variable} ${body.variable}`}>
       <body>
+        <Home />
         {children}
         <script
           type="application/ld+json"
