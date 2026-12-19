@@ -1,6 +1,12 @@
 import { DISPLAY, PIXEL } from "@/lib/fonts";
 
-export const LANES = ["3D room", "Lettering", "Posters", "Portrait"];
+/** What the stripes say while the 3D engine, fonts, posters and portrait arrive, in that order. */
+export const LANES = [
+  "Sergius Aiko Wicaksono",
+  "Odoo Developer",
+  "Information Systems",
+  "EDM on repeat",
+];
 const SPEED = [0.8, 1, 0.68, 0.58]; // lanes per second at most, so a cached page still shows the stripes run
 
 const PICK_UP = 0.6; // seconds the stripes take to reach full speed

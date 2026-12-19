@@ -206,7 +206,7 @@ html:has(.story)::-webkit-scrollbar {
   height: var(--lane);
   overflow: hidden;
   color: var(--cream);
-  font: calc(var(--lane) * 0.6) / var(--lane) var(--dots);
+  font: min(var(--lane) * 0.6, 10.8vw) / var(--lane) var(--dots);
   white-space: nowrap;
   animation: lane-in 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) calc(0.3s + var(--i) * 0.08s) backwards;
 }

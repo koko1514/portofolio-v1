@@ -162,7 +162,7 @@ export default function Story() {
         >
           {LANES.map((name, i) => (
             <div key={name} style={{ "--c": STRIPES[i], "--i": i } as React.CSSProperties}>
-              <span>{name}</span>
+              <span aria-hidden="true">{name}</span>
               <i aria-hidden="true">
                 <span>{name}</span>
               </i>
