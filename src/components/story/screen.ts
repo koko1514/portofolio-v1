@@ -48,7 +48,7 @@ export function createScreen() {
       if (u >= 2.05 && u <= OUT) return loading(u);
       drawWallpaper(ctx, WIDTH, HEIGHT, t, 0.36, {
         flat,
-        levels: deck.playing ? deck.levels : null,
+        levels: deck.sounding ? deck.levels : null,
       });
       if (flat) return;
       prompt("Odoo Developer, Bandung", u < 1.2 ? "Scroll to start" : "Insert a disk", t);
@@ -87,7 +87,7 @@ export function createLastScreen() {
       const x = Math.round(side * k);
       const y = Math.round(above * k);
       drawWallpaper(ctx, width, height, t, lerp(0.36, paper.logoY, k), {
-        levels: deck.playing ? deck.levels : null,
+        levels: deck.sounding ? deck.levels : null,
         box: { x, y, w: width - x * 2, h: height - y * 2 },
       });
       const words = 1 - seg(u, DIVE, DIVE + 0.35);

@@ -8,6 +8,8 @@ const BEAT = 60 / BPM;
 const BARS = 8;
 const LENGTH = BEAT * 4 * BARS;
 const TURN = 3.49; // radians the record turns per second
+const BRAKE = 1.5; // seconds a turntable needs to stop
+const START = 0.45; // and to get back to speed
 const CHORDS = [
   [53, 56, 60, 63],
   [49, 53, 56, 60],
@@ -161,6 +163,7 @@ type Graph = {
   ctx: AudioContext;
   analyser: AnalyserNode;
   out: GainNode;
+  platter: GainNode;
   lowpass: BiquadFilterNode;
   faders: [GainNode, GainNode];
   forward: AudioBuffer[];
@@ -181,6 +184,9 @@ class Deck {
   private cancelled = false;
   private position = 0;
   private rate = 0;
+  /** While the motor brakes or starts: the speed goes from one to the other in a straight line. */
+  private ramp: { from: number; to: number; start: number; end: number } | null = null;
+  private rest: ReturnType<typeof setTimeout> | undefined;
   private direction = 1;
   private since = 0;
   private sources: AudioBufferSourceNode[] | null = null;
@@ -193,6 +199,10 @@ class Deck {
     return () => void this.listeners.delete(fn);
   };
   status = (): "off" | "loading" | "on" => (this.busy ? "loading" : this.playing ? "on" : "off");
+  /** Also true while the record slows down after a pause. */
+  get sounding() {
+    return this.playing || this.ramp !== null;
+  }
   private changed() {
     for (const fn of this.listeners) fn();
   }
@@ -209,7 +219,9 @@ class Deck {
     lowpass.type = "lowpass";
     lowpass.frequency.value = 18000;
     const faders: [GainNode, GainNode] = [ctx.createGain(), ctx.createGain()];
-    for (const f of faders) f.connect(out);
+    const platter = ctx.createGain(); // only the record, not the pads
+    for (const f of faders) f.connect(platter);
+    platter.connect(out);
     out.connect(limiter).connect(analyser).connect(lowpass).connect(ctx.destination);
     const forward = await Promise.all([render("drums"), render("chords")]);
     const backward = forward.map((b) => {
@@ -218,7 +230,7 @@ class Deck {
         copy.copyToChannel(Float32Array.from(b.getChannelData(i)).reverse(), i);
       return copy;
     });
-    this.graph = { ctx, analyser, out, lowpass, faders, forward, backward };
+    this.graph = { ctx, analyser, out, platter, lowpass, faders, forward, backward };
     this.setMix(this.mix);
   }
 
@@ -231,7 +243,8 @@ class Deck {
       await this.graph!.ctx.resume();
       if (this.cancelled) return;
       this.playing = !this.playing;
-      this.spin(this.playing ? 1 : 0);
+      if (this.playing && !this.position) this.spin(1);
+      else this.motor(this.playing);
     } finally {
       this.busy = false;
       this.cancelled = false;
@@ -267,7 +280,7 @@ class Deck {
     this.read = now;
     if (this.hand && now - this.hand.moved > 60 && this.rate) this.spin(0);
     this.sync();
-    if (this.playing) this.graph.analyser.getByteFrequencyData(this.levels);
+    if (this.sounding) this.graph.analyser.getByteFrequencyData(this.levels);
   }
 
   /** Position inside the current beat, 0 to 1. */
@@ -277,16 +290,68 @@ class Deck {
 
   private sync() {
     const t = this.graph!.ctx.currentTime;
-    const moved = this.rate * (t - this.since);
+    let moved = this.rate * (t - this.since);
+    if (this.ramp) {
+      const until = Math.min(t, this.ramp.end);
+      const before = Math.min(this.since, until);
+      moved = ((this.rateAt(before) + this.rateAt(until)) / 2) * (until - before);
+      moved += this.rate * (t - Math.max(until, this.since));
+    }
     this.position = wrap(this.position + moved, LENGTH);
     this.angle += moved * TURN;
     this.since = t;
   }
 
+  private rateAt(t: number) {
+    if (!this.ramp) return this.rate;
+    const { from, to, start, end } = this.ramp;
+    return lerp(from, to, clamp((t - start) / (end - start)));
+  }
+
+  /** The start and stop button: the record needs a moment to change speed, so the pitch slides with it. */
+  private motor(on: boolean) {
+    const { ctx, platter } = this.graph!;
+    const now = ctx.currentTime;
+    const from = Math.max(0, this.rateAt(now));
+    if (!this.sources || this.direction < 0) {
+      if (!on) return this.spin(0);
+      this.spin(0.001);
+    }
+    this.sync();
+    clearTimeout(this.rest);
+    const to = on ? 1 : 0;
+    const end = now + Math.max(0.05, (on ? START : BRAKE) * Math.abs(to - from));
+    this.ramp = { from, to, start: now, end };
+    this.rate = to;
+    for (const { playbackRate } of this.sources!) {
+      playbackRate.cancelScheduledValues(now);
+      playbackRate.setValueAtTime(from, now);
+      playbackRate.linearRampToValueAtTime(to, end);
+    }
+    const loud = platter.gain.value;
+    platter.gain.cancelScheduledValues(now);
+    platter.gain.setValueAtTime(loud, now);
+    if (on) platter.gain.linearRampToValueAtTime(1, now + 0.06);
+    else {
+      platter.gain.setValueAtTime(loud, now + (end - now) * 0.5);
+      platter.gain.linearRampToValueAtTime(0, end);
+    }
+    this.rest = setTimeout(() => this.spin(to), (end - now) * 1000 + 40);
+  }
+
   private spin(rate: number) {
     if (!this.graph) return;
     this.sync();
-    const { ctx, faders, forward, backward } = this.graph;
+    clearTimeout(this.rest);
+    const { ctx, platter, faders, forward, backward } = this.graph;
+    if (this.ramp) {
+      this.ramp = null;
+      this.sources?.forEach((s) => s.playbackRate.cancelScheduledValues(ctx.currentTime));
+    }
+    if (rate && platter.gain.value < 1) {
+      platter.gain.cancelScheduledValues(ctx.currentTime);
+      platter.gain.setValueAtTime(1, ctx.currentTime);
+    }
     const direction = rate < 0 ? -1 : 1;
     if (!rate) {
       this.sources?.forEach((s) => s.stop());

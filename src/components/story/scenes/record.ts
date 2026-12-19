@@ -98,7 +98,7 @@ export function createRecord() {
 
   /** Height of a bar: from the music when it plays, from two waves when it does not. */
   function loudness(i: number, t: number) {
-    if (!deck.playing) return 0.35 + 0.3 * Math.sin(i * 0.9 + t * 3) * Math.sin(i * 0.31 - t * 2);
+    if (!deck.sounding) return 0.35 + 0.3 * Math.sin(i * 0.9 + t * 3) * Math.sin(i * 0.31 - t * 2);
     const mirrored = Math.abs((((i / BARS) * 2) % 1) - 0.5) * 2;
     return (deck.levels[2 + ((mirrored * 110) | 0)] / 255) ** 2;
   }
@@ -111,8 +111,8 @@ export function createRecord() {
       const drop = seg(w, DROP, DROP + 0.5);
       const leave = seg(w, 13.05, 13.45);
       group.position.y = -2 - (1 - rise) * 40 - leave * leave * 50;
-      disc.rotation.y = -(deck.playing ? deck.angle : 0) - w * 2.6 - t * 0.35;
-      const beat = (1 - (deck.playing ? deck.phase : ((t * BPM) / 60) % 1)) ** 2;
+      disc.rotation.y = -deck.angle - w * 2.6 - t * 0.35;
+      const beat = (1 - (deck.sounding ? deck.phase : ((t * BPM) / 60) % 1)) ** 2;
       const force = 1 + build * 3.5 + (drop > 0 ? 9 * (1 - drop * 0.25) : 0);
 
       for (let i = 0; i < BARS; i++) {

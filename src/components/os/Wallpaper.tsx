@@ -27,10 +27,10 @@ export default function Wallpaper({ active }: { active: boolean }) {
     let id = requestAnimationFrame(function loop(now) {
       id = requestAnimationFrame(loop);
       deck.tick(now);
-      if (drawn >= 0 && (now - drawn < 80 || (still && !deck.playing))) return;
+      if (drawn >= 0 && (now - drawn < 80 || (still && !deck.sounding))) return;
       drawn = now;
       drawWallpaper(ctx, canvas.width, canvas.height, still ? 0 : now / 1000, logoY, {
-        levels: deck.playing ? deck.levels : null,
+        levels: deck.sounding ? deck.levels : null,
       });
     });
     return () => {
