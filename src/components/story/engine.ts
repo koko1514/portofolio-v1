@@ -5,7 +5,7 @@ import { clamp, lerp, seg, smooth, smoother } from "@/lib/math";
 import type { ProgramId } from "../os/registry";
 import { lens, pixelSize, widen } from "./camera";
 import { createCaptions, createMeter } from "./captions";
-import { createRoom } from "./room";
+import { createRoom, GLASS } from "./room";
 import { createScreen } from "./screen";
 import { DIVE, DROP, END, IN, isSmall, isTall, OUT, TRACK, type View } from "./timeline";
 import { createWorld } from "./world";
@@ -30,7 +30,7 @@ export type Engine = ReturnType<typeof createEngine>;
 
 const FOV = 32;
 const HALF = Math.tan((FOV * Math.PI) / 360); // half the height the desk camera sees at distance 1
-const GLASS = 2.55; // where the glass sits in front of the computer
+const MELT = 0.7; // screens of scroll in which the glass and the world behind it melt together
 
 export function createEngine(o: Options) {
   const { canvas, still } = o;
@@ -47,6 +47,7 @@ export function createEngine(o: Options) {
   const tube = new THREE.WebGLRenderTarget(400, 266, { magFilter: THREE.NearestFilter });
 
   const room = createRoom(view, screenTexture);
+  room.glass.world.value = tube.texture;
   const world = createWorld(renderer, view, o.images, still);
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 120);
   const showCaptions = createCaptions(o.captions);
@@ -117,13 +118,15 @@ export function createEngine(o: Options) {
     speed = lerp(speed, Math.min(1, Math.abs(u - before) / Math.max(dt, 0.001) / 5), 0.2);
   }
 
-  function drawInside(w: number, t: number) {
+  /** With an opacity below 1 it lies over the glass, which shows the same view in larger pixels. */
+  function drawInside(w: number, t: number, opacity: number) {
     const { width, height } = view;
     world.update(w, t);
-    const loose = 1 - seg(w, 15.1, 15.5); // the camera must be centred again when it leaves the glass
+    // the pointer moves the camera only after the melt, and no longer before the next one
+    const loose = smooth(seg(w, MELT, 1.8)) * (1 - smooth(seg(w, OUT - IN - 1.8, OUT - IN - MELT)));
     world.camera.position.x += sway.x * 1.6 * loose;
     world.camera.position.y -= sway.y * 1.1 * loose;
-    world.setSplit(0.004 + speed * 0.05);
+    world.setSplit(0.004 + speed * 0.05 * loose);
     const pixel = pixelSize(w, width < 760);
     world.render(
       null,
@@ -131,6 +134,7 @@ export function createEngine(o: Options) {
       Math.ceil(height / pixel),
       undefined,
       camera.aspect,
+      opacity,
     );
   }
 
@@ -149,18 +153,19 @@ export function createEngine(o: Options) {
     const e = Math.max(introPull, smoother(dive));
     const q = 1 - e;
 
-    if (u > 2.5 && u <= OUT + 1.9) {
+    const inside = u < OUT ? smooth(seg(u, 2.5, 2.95)) : 1 - smooth(seg(u, OUT + 1.3, OUT + 1.9));
+    if (inside > 0) {
       world.update(w, t);
       world.setSplit(0.004);
       const visible = (near - GLASS) * 2 * HALF;
       const fov = Math.min(150, widen(lens(isTall(view)), 3 / visible));
       world.render(tube, 400, 266, fov, 1.5);
-      room.glass.picture.value = tube.texture;
-    } else {
+    }
+    if (inside < 1) {
       screen.draw(u, still ? 0 : t, flat);
       screenTexture.needsUpdate = true;
-      room.glass.picture.value = screenTexture;
     }
+    room.glass.inside.value = inside;
     room.glass.time.value = still ? 0 : t;
     room.glass.effect.value = 1 - Math.max(seg(dive, 0.8, 1), seg(introPull, 0.5, 1));
 
@@ -177,6 +182,7 @@ export function createEngine(o: Options) {
     );
     camera.lookAt(lean * (small ? 0.3 : 1) * q, y - lean * 0.9 * q, 0);
     camera.rotateZ(Math.sin(Math.PI * e) * -0.2);
+    renderer.shadowMap.autoUpdate = q > 0; // nothing but the glass is in view at 0
     renderer.render(room.scene, camera);
   }
 
@@ -204,8 +210,9 @@ export function createEngine(o: Options) {
     sway.y += ((still ? 0 : pointer.y) - sway.y) * 0.06;
 
     if (desktop && now - desktopSince > 400) return;
-    if (w >= 0 && u < OUT) drawInside(w, t);
-    else drawDesk(w, t, introPull, flat);
+    const deep = u < OUT ? smooth(Math.min(seg(u, IN, IN + MELT), seg(OUT - u, 0, MELT))) : 0;
+    if (deep < 1) drawDesk(w, t, introPull, flat);
+    if (deep > 0) drawInside(w, t, deep);
   }
 
   /** The camera looks at the desk, before or after the story, so the keyboard can be used. */

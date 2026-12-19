@@ -13,7 +13,7 @@ const vertexShader =
 // with a 4 by 4 ordered dither. That is what makes the world look like it lives on a floppy disk.
 const fragmentShader = `
 varying vec2 v;
-uniform sampler2D picture; uniform vec2 size; uniform float split, flash; uniform vec3 low, high;
+uniform sampler2D picture; uniform vec2 size; uniform float split, flash, opacity; uniform vec3 low, high;
 float b2(vec2 a) { a = floor(a); return fract(a.x / 2. + a.y * a.y * .75); }
 float b4(vec2 a) { return b2(.5 * a) * .25 + b2(a); }
 vec3 at(vec2 p) {
@@ -25,7 +25,7 @@ void main() {
   vec2 p = (floor(v * size) + .5) / size, o = (p - .5) * split;
   vec3 c = vec3(at(p + o).r, at(p).g, at(p - o).b);
   c = mix(c, vec3(1., .93, .78), flash);
-  gl_FragColor = vec4(floor(c * 7. + b4(floor(v * size)) + .02) / 7., 1.);
+  gl_FragColor = vec4(floor(c * 7. + b4(floor(v * size)) + .02) / 7., opacity);
 }`;
 
 /** The world inside the computer, drawn small and then dithered. */
@@ -49,16 +49,20 @@ export function createWorld(
   const portrait = createPortrait(images.portrait);
   scene.add(cloth.group, posters.group, record.group, portrait.group);
 
-  const small = new THREE.WebGLRenderTarget(4, 4, {
-    type: THREE.HalfFloatType,
-    minFilter: THREE.NearestFilter,
-    magFilter: THREE.NearestFilter,
-  });
+  const layer = () =>
+    new THREE.WebGLRenderTarget(4, 4, {
+      type: THREE.HalfFloatType,
+      minFilter: THREE.NearestFilter,
+      magFilter: THREE.NearestFilter,
+    });
+  // one for the window and one for the glass, because for a moment both are drawn in every frame
+  const layers = { window: layer(), glass: layer() };
   const uniforms = {
-    picture: { value: small.texture },
+    picture: { value: layers.window.texture },
     size: { value: new THREE.Vector2(4, 4) },
     split: { value: 0 },
     flash: { value: 0 },
+    opacity: { value: 1 },
     low: { value: new THREE.Color() },
     high: { value: new THREE.Color() },
   };
@@ -71,6 +75,7 @@ export function createWorld(
         uniforms,
         vertexShader,
         fragmentShader,
+        transparent: true,
         depthTest: false,
         depthWrite: false,
       }),
@@ -106,9 +111,13 @@ export function createWorld(
       height: number,
       fov = lens(isTall(view)),
       aspect = width / height,
+      opacity = 1,
     ) {
+      const small = target ? layers.glass : layers.window;
       if (small.width !== width || small.height !== height) small.setSize(width, height);
       uniforms.size.value.set(width, height);
+      uniforms.picture.value = small.texture;
+      uniforms.opacity.value = opacity;
       portrait.setLens(height, fov);
       camera.fov = fov;
       camera.aspect = aspect;
@@ -118,7 +127,9 @@ export function createWorld(
       renderer.clear();
       renderer.render(scene, camera);
       renderer.setRenderTarget(target);
+      renderer.autoClear = opacity === 1; // otherwise it lies over what is already there
       renderer.render(post, flat);
+      renderer.autoClear = true;
       renderer.setRenderTarget(null);
     },
   };

@@ -119,15 +119,16 @@ function createWall() {
   };
 }
 
-// ---------- the glass: scan lines, a soft glow and rounded corners, all fading out as you fly in
+// ---------- the glass: scan lines, a soft glow and rounded corners, all fading out as you fly in.
+// it shows the computer's own picture, the world inside it, or a mix while one fades into the other
 const glassShader = `
 varying vec2 v;
-uniform sampler2D picture; uniform float time, effect;
+uniform sampler2D picture, world; uniform float time, effect, inside;
+vec3 at(vec2 p) { return mix(texture2D(picture, p).rgb, texture2D(world, p).rgb, inside); }
 void main() {
-  vec3 raw = texture2D(picture, v).rgb;
-  vec3 c = vec3(texture2D(picture, v + vec2(.0011, 0)).r, raw.g, texture2D(picture, v - vec2(.0011, 0)).b);
-  vec3 blur = (texture2D(picture, v + vec2(.008, 0)).rgb + texture2D(picture, v - vec2(.008, 0)).rgb
-    + texture2D(picture, v + vec2(0, .01)).rgb + texture2D(picture, v - vec2(0, .01)).rgb) * .25;
+  vec3 raw = at(v);
+  vec3 c = vec3(at(v + vec2(.0011, 0)).r, raw.g, at(v - vec2(.0011, 0)).b);
+  vec3 blur = (at(v + vec2(.008, 0)) + at(v - vec2(.008, 0)) + at(v + vec2(0, .01)) + at(v - vec2(0, .01))) * .25;
   c = c * .86 + blur * .26;
   c *= .9 + .1 * sin(v.y * 300. * 6.2832);
   c *= 1. + .035 * sin(v.y * 5. - time * 2.2);
@@ -138,6 +139,9 @@ void main() {
   c *= 1. - smoothstep(.9, 1., corner);
   gl_FragColor = vec4(mix(raw, c, effect), 1.);
 }`;
+
+/** Where the glass sits in front of the computer. */
+export const GLASS = 2.55;
 
 function createComputer(screen: THREE.Texture) {
   const group = new THREE.Group();
@@ -150,18 +154,25 @@ function createComputer(screen: THREE.Texture) {
   const bulge = new THREE.PlaneGeometry(4.5, 3, 40, 30);
   const p = bulge.attributes.position;
   for (let i = 0; i < p.count; i++)
-    p.setZ(i, 0.16 - (p.getX(i) ** 2 * 0.022 + p.getY(i) ** 2 * 0.034));
-  const glass = { picture: { value: screen }, time: { value: 0 }, effect: { value: 1 } };
+    p.setZ(i, 0.04 - (p.getX(i) ** 2 * 0.022 + p.getY(i) ** 2 * 0.034));
+  const glass = {
+    picture: { value: screen },
+    world: { value: null as THREE.Texture | null },
+    inside: { value: 0 },
+    time: { value: 0 },
+    effect: { value: 1 },
+  };
   const tube = new THREE.Mesh(
     bulge,
     new THREE.ShaderMaterial({
       uniforms: glass,
       vertexShader:
-        "varying vec2 v; void main() { v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
+        // the bulge flattens on the way in, so the last view of the glass matches the first view inside
+        "varying vec2 v; uniform float effect; void main() { v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position.xy, position.z * effect, 1.); }",
       fragmentShader: glassShader,
     }),
   );
-  tube.position.set(0, 3.75, 2.43);
+  tube.position.set(0, 3.75, GLASS);
   const glow = new THREE.PointLight("#8f9bff", 9, 9);
   glow.position.set(0, 3.2, 4.2);
   group.add(tube, glow);
