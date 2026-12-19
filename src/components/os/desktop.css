@@ -1,0 +1,464 @@
+.os {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  overflow: hidden;
+  border-radius: 26px;
+  color: var(--ink);
+  background: var(--blue);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.28s,
+    visibility 0s 0.28s;
+}
+.os.is-on {
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 0s;
+}
+.os-wallpaper {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+/* ---------- menu bar and icons */
+.os-bar {
+  position: absolute;
+  z-index: 999;
+  inset: 0 0 auto;
+  height: 46px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  background: var(--cream);
+  border-bottom: 2px solid var(--ink);
+  font: 24px/1 var(--dots);
+  white-space: nowrap;
+}
+.os-bar > span {
+  flex: 1;
+}
+.os-bar > strong,
+.os-bar > button,
+.os-bar > a {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 100%;
+  padding: 0 12px;
+  background: none;
+  font-weight: 400;
+  text-decoration: none;
+}
+.os-bar > button:hover,
+.os-bar > a:hover {
+  background: var(--ink);
+  color: var(--cream);
+}
+.os-bar :focus-visible {
+  outline-color: var(--ink);
+  outline-offset: -5px;
+}
+.os-icons {
+  position: absolute;
+  z-index: 1;
+  left: 18px;
+  top: 66px;
+  bottom: 10px;
+  display: flex;
+  flex-flow: column wrap;
+  align-content: flex-start;
+  gap: 12px 8px;
+}
+.os-icons > * {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  width: 112px;
+  padding: 4px;
+  background: none;
+  color: var(--cream);
+  font: 22px/1 var(--dots);
+  text-decoration: none;
+}
+.os-icons svg {
+  width: 64px;
+  height: 64px;
+}
+.os-icons span {
+  padding: 3px 7px 4px;
+  background: var(--ink);
+  white-space: nowrap;
+}
+.os-icons > :hover span,
+.os-icons > .is-open span {
+  background: var(--cream);
+  color: var(--ink);
+}
+
+/* ---------- windows */
+.win {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  width: min(var(--w), 100% - 24px);
+  max-height: calc(100% - 66px);
+  background: var(--cream);
+  border: 2px solid var(--ink);
+  isolation: isolate;
+}
+.win::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 8px -10px -10px 8px;
+  background: repeating-conic-gradient(var(--ink) 0 25%, transparent 0 50%) 0 0/4px 4px;
+}
+.win > * {
+  background: var(--cream);
+}
+.win :focus-visible {
+  outline-color: var(--ink);
+}
+.win > .win-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 42px;
+  padding-left: 14px;
+  background: #cdb994;
+  border-bottom: 2px solid var(--ink);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.win.is-top > .win-bar {
+  background: var(--c);
+}
+.win-bar:active {
+  cursor: grabbing;
+}
+.win-bar h2 {
+  font: 27px/1 var(--dots);
+  white-space: nowrap;
+}
+.win-bar i {
+  flex: 1;
+  height: 18px;
+  background: repeating-linear-gradient(var(--ink) 0 2px, transparent 2px 6px);
+  opacity: 0.55;
+}
+.win-close {
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  padding: 0;
+  background: var(--cream);
+  border-left: 2px solid var(--ink);
+}
+.win-close:hover {
+  background: var(--ink);
+  color: var(--cream);
+}
+.win-close:focus-visible {
+  outline-offset: -6px;
+}
+.win-close svg {
+  width: 16px;
+  height: 16px;
+}
+.win-body {
+  min-height: 0;
+  padding: 22px 24px 24px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.win-body h3 {
+  margin-bottom: 10px;
+  font: 400 29px/1.1 var(--title);
+  text-wrap: balance;
+}
+.win-body p + p {
+  margin-top: 10px;
+}
+.win-body > .shot {
+  margin-bottom: 18px;
+}
+.two {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 26px;
+  align-items: start;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+.actions > *,
+.choice button,
+.pads button {
+  padding: 11px 14px;
+  background: var(--c);
+  border: 2px solid var(--ink);
+  font: 600 15.5px/1.2 var(--text);
+  text-decoration: none;
+}
+.actions a + a,
+.actions .quiet {
+  background: transparent;
+}
+.actions > :hover,
+.actions a + a:hover,
+.actions .quiet:hover,
+.pads button:hover {
+  background: var(--ink);
+  color: var(--cream);
+}
+.ghost {
+  position: absolute;
+  z-index: 998;
+  border: 2px solid var(--cream);
+  outline: 2px solid var(--ink);
+  pointer-events: none;
+}
+
+/* ---------- Lead time */
+.glass {
+  padding: 16px 18px 18px;
+  background: var(--ink);
+  color: #f7e8c6;
+  font: 25px/1.1 var(--dots);
+}
+.glass > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+.glass b {
+  font-weight: 400;
+  font-size: 124px;
+  line-height: 0.9;
+}
+.glass b,
+.glass-tag {
+  color: #f5a83c;
+}
+.is-simulated b,
+.is-simulated .glass-tag {
+  color: #4fc4b6;
+}
+.rolls {
+  display: grid;
+  grid-template-columns: repeat(11, 1fr);
+  gap: 4px;
+  margin: 12px 0 14px;
+}
+.rolls u {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 0.8;
+  background: #2d2560;
+}
+.rolls .is-full {
+  background: #f5a83c;
+}
+.rolls .is-full:nth-child(3n + 2) {
+  background: #e8613c;
+}
+.rolls .is-full:nth-child(3n) {
+  background: #f09aa6;
+}
+.is-simulated .rolls .is-full {
+  background: #3aa79a;
+}
+.rolls .is-full::after {
+  content: "";
+  width: 30%;
+  aspect-ratio: 1;
+  background: var(--ink);
+}
+.choice {
+  display: flex;
+  margin-top: 12px;
+}
+.choice button {
+  flex: 1;
+  padding-inline: 8px;
+  background: transparent;
+}
+.choice button + button {
+  border-left: 0;
+}
+.choice [aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--cream);
+}
+
+/* ---------- About me */
+.two.about {
+  grid-template-columns: 220px 1fr;
+}
+.portrait {
+  position: relative;
+  border: 2px solid var(--ink);
+  background: var(--ink);
+}
+.portrait canvas {
+  width: 100%;
+  image-rendering: pixelated;
+}
+.portrait canvas + canvas {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  image-rendering: auto;
+  clip-path: inset(0 0 100% 0);
+  transition: clip-path 0.7s steps(14);
+}
+.portrait.is-photo canvas + canvas {
+  clip-path: inset(0);
+}
+.experience {
+  margin-top: 22px;
+  padding: 0;
+  border-top: 2px solid var(--ink);
+  list-style: none;
+}
+.experience li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 16px;
+  padding: 10px 0;
+  border-bottom: 2px solid rgb(27 20 64 / 0.2);
+  font-size: 15px;
+}
+.experience b {
+  grid-column: 1 / -1;
+}
+
+/* ---------- Music */
+.record {
+  width: 100%;
+  max-width: 300px;
+  margin: auto;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  image-rendering: pixelated;
+  cursor: grab;
+  touch-action: none;
+}
+.record:active {
+  cursor: grabbing;
+}
+.play {
+  min-width: 128px;
+}
+.mix {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin-top: 16px;
+  font-weight: 600;
+}
+.mix input {
+  appearance: none;
+  width: 100%;
+  height: 34px;
+  margin: 0;
+  background: linear-gradient(var(--ink), var(--ink)) center/100% 4px no-repeat;
+}
+.mix input::-webkit-slider-thumb {
+  appearance: none;
+  width: 20px;
+  height: 32px;
+  background: var(--c);
+  border: 2px solid var(--ink);
+}
+.mix input::-moz-range-thumb {
+  width: 16px;
+  height: 28px;
+  border-radius: 0;
+  background: var(--c);
+  border: 2px solid var(--ink);
+}
+.pads {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+@media (max-width: 760px) {
+  .os {
+    border-radius: 0;
+  }
+  .os-bar {
+    padding: 0 4px;
+    font-size: 22px;
+  }
+  .os-bar > :is(strong, button, a) {
+    padding: 0 9px;
+  }
+  .os-icons {
+    left: 8px;
+    right: 8px;
+    bottom: auto;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px 4px;
+  }
+  .os-icons > * {
+    width: auto;
+  }
+  .win {
+    inset: 46px 0 0 !important;
+    width: auto;
+    max-height: none;
+    border-width: 0;
+  }
+  .win::before {
+    display: none;
+  }
+  .win:not(.is-top) {
+    visibility: hidden !important;
+  }
+  .win > .win-bar {
+    height: 48px;
+    cursor: default;
+  }
+  .win-close {
+    width: 52px;
+  }
+  .win-body {
+    flex: 1;
+    padding: 18px 18px 28px;
+  }
+  .two,
+  .two.about {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+  .glass b {
+    font-size: 104px;
+  }
+  .portrait {
+    max-width: 210px;
+  }
+  .record {
+    max-width: 230px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .os,
+  .portrait canvas + canvas {
+    transition: none;
+  }
+}

@@ -1,0 +1,33 @@
+.shot {
+  width: 100%;
+  height: auto;
+  border: 2px solid var(--ink);
+  background: var(--ink);
+}
+.shots-pick {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: clamp(8px, 1vw, 14px);
+  margin-top: clamp(8px, 1vw, 14px);
+}
+.shots-pick button {
+  padding: 0;
+  border: 2px solid var(--ink);
+  background: var(--ink);
+}
+.shots-pick img {
+  width: 100%;
+  height: auto;
+  opacity: 0.6;
+}
+.shots-pick button:hover img,
+.shots-pick [aria-pressed="true"] img {
+  opacity: 1;
+}
+.shots-pick [aria-pressed="true"] {
+  outline: 3px solid var(--c);
+}
+.shots-pick button:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}

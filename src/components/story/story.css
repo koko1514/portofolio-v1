@@ -1,0 +1,247 @@
+html:has(.story) {
+  scrollbar-width: none;
+}
+html:has(.story)::-webkit-scrollbar {
+  display: none;
+}
+.story {
+  overflow-x: clip;
+  background: #120d18;
+}
+.story-view {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* ---------- header */
+.story-bar {
+  position: fixed;
+  z-index: 4;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px var(--margin);
+  font-weight: 600;
+  transition: opacity 0.25s;
+}
+.story-bar.is-off {
+  opacity: 0;
+  visibility: hidden;
+}
+.story-bar > span {
+  flex: 1;
+}
+.story-bar > :is(a, button) {
+  padding: 10px 13px;
+  background: var(--ink);
+  color: var(--cream);
+  font-weight: 600;
+  line-height: 1.3;
+  text-decoration: none;
+}
+.story-bar > button,
+.story-bar > a:hover {
+  background: var(--cream);
+  color: var(--ink);
+}
+.story-bar > button:hover {
+  background: var(--orange);
+}
+
+/* ---------- the words of the story */
+.caption {
+  position: fixed;
+  z-index: 3;
+  left: var(--margin);
+  top: clamp(84px, 15vh, 150px);
+  width: min(1000px, 66vw);
+  visibility: hidden;
+  pointer-events: none;
+}
+.caption.slim {
+  width: min(620px, 42vw);
+}
+.caption.thin {
+  width: 33vw;
+}
+.caption h2 {
+  font: 400 clamp(38px, 5vw, 78px) / 1.02 var(--title);
+  text-wrap: balance;
+  -webkit-text-stroke: 0.16em var(--ink);
+  paint-order: stroke fill;
+}
+.caption h2 span {
+  display: inline-block;
+  overflow: hidden;
+  margin: 0 0.14em -0.22em -0.06em;
+  padding: 0.1em 0.1em 0.2em 0.09em;
+  vertical-align: top;
+}
+.caption h2 i {
+  display: inline-block;
+  font-style: normal;
+  transform-origin: 0 100%;
+  will-change: transform;
+}
+.caption p {
+  width: fit-content;
+  max-width: 31em;
+  margin-top: 20px;
+  padding: 10px 14px;
+  background: var(--ink);
+  font-size: 17px;
+}
+.caption :is(a, button) {
+  display: inline-block;
+  margin: 18px 10px 0 0;
+  padding: 13px 18px;
+  background: var(--orange);
+  border: 2px solid var(--ink);
+  color: var(--ink);
+  font-weight: 600;
+  line-height: 1.5;
+  text-decoration: none;
+  pointer-events: auto;
+}
+.caption a + a {
+  background: var(--cream);
+}
+.caption :is(a, button):hover {
+  background: var(--ink);
+  color: var(--cream);
+}
+
+/* ---------- the big number */
+.meter {
+  position: fixed;
+  z-index: 3;
+  right: var(--margin);
+  bottom: clamp(14px, 4vh, 40px);
+  padding: 12px 20px 16px;
+  background: var(--ink);
+  font: 28px/1 var(--dots);
+  text-align: right;
+  visibility: hidden;
+}
+.meter b {
+  display: block;
+  padding: 0.06em 0 0.1em;
+  color: var(--orange);
+  font-weight: 400;
+  font-size: clamp(110px, 15vw, 220px);
+  line-height: 0.74;
+  font-variant-numeric: tabular-nums;
+}
+.meter[data-kind="simulated"] b {
+  color: #4fc4b6;
+}
+.meter[data-kind="time"] {
+  right: auto;
+  left: var(--margin);
+  text-align: left;
+}
+.meter[data-kind="time"] b {
+  font-size: clamp(90px, 11vw, 160px);
+}
+
+/* ---------- loading: four stripes exactly where the stripes on the 3D screen will be */
+.loader {
+  --lane: max(8.0882dvh, 5.3012vw);
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  padding-top: calc(50dvh - var(--lane) * 2);
+  background: var(--blue);
+  transition: opacity 0.28s;
+}
+.loader.is-leaving {
+  opacity: 0;
+  pointer-events: none;
+}
+.loader > div {
+  position: relative;
+  height: var(--lane);
+  overflow: hidden;
+  color: var(--cream);
+  font: calc(var(--lane) * 0.6) / var(--lane) var(--dots);
+  white-space: nowrap;
+}
+.loader span {
+  position: absolute;
+  left: var(--margin);
+  top: 0;
+}
+.loader i {
+  position: absolute;
+  inset: 0;
+  background: var(--c);
+  color: var(--ink);
+  font-style: normal;
+  clip-path: inset(0 calc(100% - var(--p, 0%)) 0 0);
+}
+.loader > div:nth-child(3) i {
+  color: var(--cream);
+}
+
+@media (max-aspect-ratio: 6/5) {
+  .caption,
+  .caption.slim,
+  .caption.thin {
+    width: calc(100vw - 2 * var(--margin));
+  }
+}
+@media (max-width: 760px) {
+  .story-bar {
+    padding: 12px 16px;
+    font-size: 14px;
+  }
+  .story-bar > :is(a, button) {
+    padding: 10px 11px;
+  }
+  .caption,
+  .caption.slim,
+  .caption.thin {
+    left: 18px;
+    right: 18px;
+    top: 74px;
+    width: auto;
+  }
+  .caption h2 {
+    font-size: clamp(34px, 10.4vw, 48px);
+  }
+  .caption p {
+    margin-top: 10px;
+    font-size: 16px;
+  }
+  .caption :is(a, button) {
+    margin-top: 12px;
+    padding: 11px 13px;
+    font-size: 15px;
+  }
+  .meter {
+    left: 18px;
+    right: auto;
+    bottom: 18px;
+    padding: 10px 14px 12px;
+    font-size: 22px;
+    text-align: left;
+  }
+  .meter b {
+    font-size: 100px;
+  }
+  .meter[data-kind="time"] {
+    padding: 8px 12px;
+  }
+  .meter[data-kind="time"] b {
+    font-size: 52px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .story-bar,
+  .loader {
+    transition: none;
+  }
+}

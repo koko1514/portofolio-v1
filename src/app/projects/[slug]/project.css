@@ -1,0 +1,156 @@
+.project {
+  min-height: 100vh;
+  background: var(--cream);
+  color: var(--ink);
+}
+.project :focus-visible {
+  outline-color: var(--ink);
+}
+.project-bar {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px var(--margin);
+  background: var(--ink);
+  color: var(--cream);
+  font: 24px/1.5 var(--dots);
+}
+.project-bar a {
+  display: inline-block;
+  text-decoration: none;
+}
+.project-bar a:hover {
+  color: var(--orange);
+}
+.project-bar :focus-visible {
+  outline-color: var(--orange);
+}
+.project-bar span {
+  display: flex;
+  gap: 20px;
+}
+.project-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 40px;
+  padding: clamp(44px, 7vw, 96px) var(--margin) clamp(120px, 15vw, 210px);
+  background: var(--c);
+  overflow: hidden;
+}
+.project h1 {
+  max-width: 13em;
+  font: 400 clamp(44px, 7.4vw, 118px) / 0.98 var(--title);
+  text-wrap: balance;
+}
+.project-head p {
+  max-width: 34em;
+  margin-top: 22px;
+  font-size: clamp(18px, 1.6vw, 22px);
+  font-weight: 500;
+  line-height: 1.45;
+}
+.project-link {
+  display: inline-block;
+  margin-top: 26px;
+  padding: 14px 20px;
+  background: var(--ink);
+  color: var(--cream);
+  font-weight: 600;
+  text-decoration: none;
+}
+.project-link:hover {
+  background: var(--cream);
+  color: var(--ink);
+}
+.project-visual {
+  width: min(1120px, 100% - 2 * var(--margin));
+  margin: calc(-1 * clamp(76px, 9vw, 130px)) auto 0;
+}
+.project-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: 48px 80px;
+  width: min(1120px, 100% - 2 * var(--margin));
+  margin: clamp(48px, 7vw, 92px) auto clamp(64px, 9vw, 120px);
+}
+.project-body section + section {
+  margin-top: 44px;
+}
+.project-body h2 {
+  font: 400 clamp(28px, 3vw, 40px) / 1.1 var(--title);
+  margin-bottom: 12px;
+}
+.project-body p {
+  max-width: 38em;
+  font-size: 18px;
+  line-height: 1.6;
+}
+.project-body p + p {
+  margin-top: 14px;
+}
+.project-body dl {
+  align-self: start;
+  display: grid;
+  gap: 20px;
+  padding: 20px 22px 24px;
+  background: var(--ink);
+  color: var(--cream);
+}
+.project-body dt {
+  font: 24px/1 var(--dots);
+  color: var(--c);
+}
+.project-body dd {
+  margin-top: 4px;
+}
+.project-next {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+  height: clamp(190px, 25vw, 330px);
+  padding: 0 var(--margin);
+  overflow: hidden;
+  background: var(--c);
+  color: var(--ink);
+  text-decoration: none;
+  font: 28px/1.2 var(--dots);
+}
+.project-next b {
+  display: block;
+  margin-top: 8px;
+  font: 400 clamp(30px, 4.6vw, 70px) / 1.02 var(--title);
+  text-wrap: balance;
+}
+.project-next .disk {
+  align-self: start;
+  margin-top: clamp(50px, 6vw, 84px);
+}
+.project-next:hover .disk {
+  transform: translateY(-22%) rotate(-3deg);
+}
+.project-next:focus-visible {
+  outline-offset: -8px;
+}
+@media (max-width: 860px) {
+  .project-body {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 620px) {
+  .project-head .disk {
+    display: none;
+  }
+  .project-next .disk {
+    width: 120px;
+  }
+  .project-next .disk span {
+    font-size: 20px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .project-next .disk {
+    transition: none;
+  }
+}

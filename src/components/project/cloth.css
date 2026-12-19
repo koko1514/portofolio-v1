@@ -1,0 +1,114 @@
+.cloth {
+  background: var(--blue);
+  border: 3px solid var(--ink);
+  padding: clamp(18px, 3vw, 36px);
+  overflow: hidden;
+}
+.cloth-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 18px 32px;
+  color: var(--cream);
+}
+.cloth-top p {
+  font: 34px/1 var(--dots);
+}
+.cloth-top b {
+  font-weight: 400;
+  font-size: clamp(110px, 15vw, 190px);
+  line-height: 0.74;
+  color: var(--orange);
+}
+.cloth-top small {
+  display: block;
+  margin-top: 16px;
+  font-size: 26px;
+}
+.cloth-choice {
+  display: flex;
+  border: 2px solid var(--ink);
+}
+.cloth-choice button {
+  padding: 14px 18px;
+  background: var(--cream);
+  color: var(--ink);
+  font-weight: 600;
+}
+.cloth-choice [aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--cream);
+}
+.cloth-strip {
+  --h: clamp(120px, 17vw, 208px);
+  position: relative;
+  height: var(--h);
+  margin: 34px 0 clamp(40px, 8vw, 100px);
+}
+.cloth-keep,
+.cloth-rest {
+  position: absolute;
+  inset: 0 auto 0 0;
+}
+.cloth-rest {
+  left: 55.47%;
+  right: 0;
+}
+.cloth-strip i {
+  display: block;
+  height: 25.2%;
+  transform-origin: 0 0;
+}
+.cloth-rest i {
+  transition:
+    transform 0.9s cubic-bezier(0.5, 0, 0.9, 0.5) calc((3 - var(--i)) * 70ms),
+    opacity 0.2s linear calc(0.72s + (3 - var(--i)) * 70ms);
+}
+.is-cut .cloth-rest i {
+  transform: translateY(calc(var(--h) * 2)) rotate(calc(8deg + var(--i) * 7deg));
+  opacity: 0;
+}
+.cloth-strip:not(.is-cut) .cloth-rest i {
+  transition-duration: 0.45s, 0.1s;
+  transition-delay: 0s;
+  transition-timing-function: ease-out;
+}
+.cloth-strip span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-left: 2px solid rgb(27 20 64 / 0.55);
+  font: clamp(22px, 3vw, 40px) / 1 var(--dots);
+  color: var(--ink);
+  display: flex;
+  align-items: end;
+  padding: 0 0 1.2% 5px;
+  transition: opacity 0.12s;
+}
+.is-cut .late {
+  opacity: 0;
+}
+.cloth-strip u {
+  position: absolute;
+  top: -14px;
+  bottom: -14px;
+  border-left: 4px dashed var(--cream);
+}
+@media (max-width: 620px) {
+  .cloth-choice {
+    width: 100%;
+  }
+  .cloth-choice button {
+    flex: 1;
+    padding: 14px 8px;
+  }
+  .cloth-strip span:nth-of-type(odd) {
+    font-size: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cloth-rest i,
+  .cloth-strip span {
+    transition: none !important;
+  }
+}

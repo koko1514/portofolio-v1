@@ -1,106 +1,45 @@
-import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
-import Preloader from "@/components/ui/Preloader";
-
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
-
-import { JetBrains_Mono } from "next/font/google";
-
-const geistMono = JetBrains_Mono({
-  subsets: ["latin"],
-  variable: "--font-geist-mono",
-});
+import { person, SITE_URL } from "@/lib/data";
+import { body, display, pixel } from "@/lib/fonts";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://portofolio-v1-khaki.vercel.app/"),
-  title: "Sergius Aiko Wicaksono | Aspiring ERP & React Developer",
-  description:
-    "Portfolio of Sergius Aiko Wicaksono, an Information Systems student specializing in Data Analysis, React Next.js, and SAP/Odoo ERP solutions.",
-  verification: {
-    google: "y_LfGzhugtMnvIgTdMHZ16qW4plyqEIAkXh5HTkcFGs",
-  },
-  keywords: [
-    "Sergius Aiko Wicaksono",
-    "Sergius Aiko",
-    "Next.js Developer",
-    "ERP Consultant",
-    "Data Analyst",
-    "ITHB Student",
-  ],
-  authors: [{ name: "Sergius Aiko Wicaksono" }],
+  metadataBase: new URL(SITE_URL),
+  title: { default: `${person.name} | ${person.headline}`, template: `%s | ${person.shortName}` },
+  description: person.description,
+  authors: [{ name: person.name, url: SITE_URL }],
+  verification: { google: "y_LfGzhugtMnvIgTdMHZ16qW4plyqEIAkXh5HTkcFGs" },
   openGraph: {
     type: "website",
     locale: "en_US",
-    url: "https://sergiusaiko.com",
-    title: "Sergius Aiko Wicaksono | React & ERP Specialist",
-    description:
-      "Portfolio of Sergius Aiko Wicaksono, an Information Systems student specializing in Data Analysis, React Next.js, and SAP/Odoo ERP solutions.",
-    images: [
-      {
-        url: "/iko-icon.png", // Placeholder
-        width: 1200,
-        height: 630,
-        alt: "Sergius Aiko Portfolio",
-      },
-    ],
+    siteName: person.name,
+    title: `${person.name} | ${person.headline}`,
+    description: person.description,
   },
-  icons: {
-    icon: "/iko-icon.png",
-  },
-  robots: {
-    index: true,
-    follow: true,
-    nocache: true,
-    googleBot: {
-      index: true,
-      follow: true,
-      "max-video-preview": -1,
-      "max-image-preview": "large",
-      "max-snippet": -1,
-    },
-  },
+  twitter: { card: "summary_large_image" },
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export const viewport: Viewport = { themeColor: "#2c3bb0" };
+
+const structuredData = {
+  "@context": "https://schema.org",
+  "@type": "Person",
+  name: person.name,
+  url: SITE_URL,
+  sameAs: [person.linkedin, person.github],
+  jobTitle: "Odoo Developer",
+  worksFor: { "@type": "Organization", name: "CV. Aplysit" },
+  affiliation: { "@type": "CollegeOrUniversity", name: "Institut Teknologi Harapan Bangsa" },
+};
+
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className="dark">
-      <body
-        className={`${inter.variable} ${geistMono.variable} font-sans bg-[#050505] text-white antialiased overflow-x-hidden selection:bg-white/20`}
-      >
-        <Preloader />
-        <div className="relative z-0">
-          {/* Noise texture overlay */}
-          <div className="fixed inset-0 z-1 pointer-events-none opacity-[0.03] mix-blend-overlay bg-noise"></div>
-          <main className="relative z-10 flex flex-col items-center justify-between min-h-screen">
-            {children}
-          </main>
-        </div>
-        {/* Structured Data for SEO */}
+    <html lang="en" className={`${display.variable} ${pixel.variable} ${body.variable}`}>
+      <body>
+        {children}
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify({
-              "@context": "https://schema.org",
-              "@type": "Person",
-              name: "Sergius Aiko Wicaksono",
-              url: "https://sergiusaiko.com",
-              sameAs: [
-                "https://www.linkedin.com/in/sergius-aiko",
-                "https://github.com/koko1514",
-              ],
-              jobTitle: "Information Systems Student & Web Developer",
-              alumniOf: "Institut Teknologi Harapan Bangsa",
-              worksFor: {
-                "@type": "Organization",
-                name: "Aplysit Corp",
-              },
-            }),
-          }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
         />
       </body>
     </html>

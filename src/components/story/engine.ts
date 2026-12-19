@@ -1,0 +1,254 @@
+import * as THREE from "three";
+import { deck } from "@/lib/deck";
+import { clamp, lerp, seg, smooth, smoother } from "@/lib/math";
+import type { ProgramId } from "../os/registry";
+import { lens, pixelSize, widen } from "./camera";
+import { createCaptions, createMeter } from "./captions";
+import { createRoom } from "./room";
+import { createScreen } from "./screen";
+import { DIVE, DROP, END, IN, isSmall, isTall, OUT, TRACK, type View } from "./timeline";
+import { createWorld } from "./world";
+
+export type Images = { posters: HTMLImageElement; portrait: HTMLImageElement };
+
+type Options = {
+  canvas: HTMLCanvasElement;
+  /** The tall element that gives the page its scroll length. */
+  track: HTMLElement;
+  captions: HTMLElement;
+  meter: HTMLElement;
+  images: Images;
+  still: boolean;
+  /** The camera entered or left Aiko OS. */
+  onDesktop: (open: boolean) => void;
+  /** Someone picked a disk on the desk. */
+  onPick: (id: ProgramId) => void;
+};
+
+export type Engine = ReturnType<typeof createEngine>;
+
+const FOV = 32;
+const HALF = Math.tan((FOV * Math.PI) / 360); // half the height the desk camera sees at distance 1
+const GLASS = 2.55; // where the glass sits in front of the computer
+
+export function createEngine(o: Options) {
+  const { canvas, still } = o;
+  const view: View = { width: innerWidth, height: innerHeight };
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  const screen = createScreen();
+  const screenTexture = new THREE.CanvasTexture(screen.canvas);
+  screenTexture.magFilter = THREE.NearestFilter;
+  screenTexture.minFilter = THREE.LinearFilter;
+  screenTexture.generateMipmaps = false;
+  const tube = new THREE.WebGLRenderTarget(400, 266, { magFilter: THREE.NearestFilter });
+
+  const room = createRoom(view, screenTexture);
+  const world = createWorld(renderer, view, o.images, still);
+  const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 120);
+  const showCaptions = createCaptions(o.captions);
+  const showMeter = createMeter(o.meter);
+
+  let unit = 1; // pixels of scroll per screen. it does not change when a phone hides its address bar
+  let u = 0; // where the story is, following the scroll with a little delay
+  let speed = 0;
+  let intro = 9; // seconds since the loading stripes handed over
+  let desktop = false;
+  let desktopSince = 0;
+  let hovered: ProgramId | null = null;
+  const pointer = { x: 0, y: 0 };
+  const sway = { x: 0, y: 0 };
+  let last = performance.now();
+  let frameId = 0;
+
+  function size() {
+    view.width = innerWidth;
+    view.height = innerHeight;
+    unit = o.track.offsetHeight / TRACK;
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, isSmall(view) ? 1.5 : 2));
+    renderer.setSize(view.width, view.height, false);
+    camera.aspect = view.width / view.height;
+    room.resize();
+  }
+  const jump = (screens: number) => scrollTo({ top: screens * unit, behavior: "instant" });
+
+  function setDesktop(open: boolean) {
+    if (desktop === open) return;
+    desktop = open;
+    desktopSince = performance.now();
+    hovered = null;
+    document.body.style.cursor = "";
+    o.onDesktop(open);
+  }
+
+  /** The story opens and closes the filter of the music, when the sound is on. */
+  function tone(w: number) {
+    if (desktop) return deck.setTone(18000);
+    if (u < IN || u > OUT) return deck.setTone(650); // from the desk you hear a small speaker
+    const build = seg(w, 11, DROP);
+    if (w > 10.6 && w < DROP) return deck.setTone(220 * 16 ** build, 0.25 * (1 - build));
+    deck.setTone(w >= DROP && w < 13.2 ? 18000 : 2600);
+  }
+
+  function follow(dt: number, introPull: number) {
+    const goal = introPull > 0 ? 0 : scrollY / unit;
+    const gap = goal - u;
+    const step = gap * (1 - Math.exp(-dt * (still ? 60 : 7)));
+    const limit = dt * (Math.abs(gap) > 3 ? Math.max(11, Math.abs(gap) * 1.1) : 6);
+    const before = u;
+    u = Math.abs(gap) < 0.0004 ? goal : u + clamp(step, -limit, limit);
+    speed = lerp(speed, Math.min(1, Math.abs(u - before) / Math.max(dt, 0.001) / 5), 0.2);
+  }
+
+  function drawInside(w: number, t: number) {
+    const { width, height } = view;
+    world.update(w, t);
+    const loose = 1 - seg(w, 15.1, 15.5); // the camera must be centred again when it leaves the glass
+    world.camera.position.x += sway.x * 1.6 * loose;
+    world.camera.position.y -= sway.y * 1.1 * loose;
+    world.setSplit(0.004 + speed * 0.05);
+    const pixel = pixelSize(w, width < 760);
+    world.render(
+      null,
+      Math.ceil(width / pixel),
+      Math.ceil(height / pixel),
+      undefined,
+      camera.aspect,
+    );
+  }
+
+  function drawDesk(w: number, t: number, introPull: number, flat: number) {
+    const aspect = camera.aspect;
+    const small = isSmall(view);
+    const narrow = aspect < 1.35;
+    room.update(u, hovered);
+
+    // `far` fits the whole desk, `near` puts the glass exactly around the window
+    const far = Math.max(small ? 28 : 21, (small ? 9.6 : 17.6) / (2 * HALF * aspect));
+    const near = GLASS + Math.min(2.72 / (2 * HALF), 4.15 / (2 * HALF * aspect));
+    const dive =
+      u < OUT ? seg(u, 2.15, IN) : u < DIVE ? 1 - seg(u, OUT, OUT + 1.8) : seg(u, DIVE, END - 0.3);
+    const e = Math.max(introPull, smoother(dive));
+    const q = 1 - e;
+
+    if (u > 2.5 && u <= OUT + 1.9) {
+      world.update(w, t);
+      world.setSplit(0.004);
+      const visible = (near - GLASS) * 2 * HALF;
+      const fov = Math.min(150, widen(lens(isTall(view)), 3 / visible));
+      world.render(tube, 400, 266, fov, 1.5);
+      room.glass.picture.value = tube.texture;
+    } else {
+      screen.draw(u, still ? 0 : t, flat);
+      screenTexture.needsUpdate = true;
+      room.glass.picture.value = screenTexture;
+    }
+    room.glass.time.value = still ? 0 : t;
+    room.glass.effect.value = 1 - Math.max(seg(dive, 0.8, 1), seg(introPull, 0.5, 1));
+
+    const opening = smooth(seg(u, 0, 1.3));
+    const lean = Math.sin(Math.PI * seg(u, 1.5, 2.5)); // leans over to watch the disk go in
+    const y = lerp(small ? 4.6 : 3.75, 3.75, e);
+    camera.fov = FOV + 26 * Math.sin(Math.PI * e) * q;
+    camera.updateProjectionMatrix();
+    const away = far * lerp(narrow ? 1 : 0.86, 1, opening) - lean * far * 0.16;
+    camera.position.set(
+      (sway.x * 3.4 + lerp(narrow ? 0 : -3.2, 0, opening) + lean * (small ? 0.6 : 2.6)) * q,
+      y + ((small ? 3.4 : 1.5) - sway.y * 1.4 - lerp(1.7, 0, opening) - lean * 0.9) * q,
+      lerp(away, near, e),
+    );
+    camera.lookAt(lean * (small ? 0.3 : 1) * q, y - lean * 0.9 * q, 0);
+    camera.rotateZ(Math.sin(Math.PI * e) * -0.2);
+    renderer.render(room.scene, camera);
+  }
+
+  function frame(now: number) {
+    frameId = requestAnimationFrame(frame);
+    const dt = clamp((now - last) / 1000, 0, 0.12);
+    const t = now / 1000;
+    last = now;
+    deck.tick(now);
+
+    intro += dt * (scrollY > 60 ? 2.2 : 1);
+    if (scrollY > unit * 2) intro = 9;
+    const flat = 1 - smooth(seg(intro, 0.25, 1.05));
+    const introPull = 1 - smoother(seg(intro, 0.95, 2.9));
+
+    follow(dt, introPull);
+    const w = Math.min(u - IN, OUT - IN);
+    setDesktop(u > END - 0.25);
+    const told = u < OUT ? w : 99;
+    showCaptions(told);
+    showMeter(told, world.daysAt(w));
+    tone(w);
+    sway.x += ((still ? 0 : pointer.x) - sway.x) * 0.06;
+    sway.y += ((still ? 0 : pointer.y) - sway.y) * 0.06;
+
+    if (desktop && now - desktopSince > 400) return;
+    if (w >= 0 && u < OUT) drawInside(w, t);
+    else drawDesk(w, t, introPull, flat);
+  }
+
+  const pick = (e: MouseEvent) => (u > 1.4 ? null : room.diskAt(e.clientX, e.clientY, camera));
+  const onMove = (e: PointerEvent) => {
+    pointer.x = e.clientX / view.width - 0.5;
+    pointer.y = e.clientY / view.height - 0.5;
+    if (desktop) return;
+    hovered = e.target === canvas ? pick(e) : null;
+    document.body.style.cursor = hovered ? "pointer" : "";
+  };
+  const onClick = (e: MouseEvent) => {
+    const id = pick(e);
+    if (id === "lead-time") scrollTo({ top: 2.2 * unit, behavior: "smooth" });
+    else if (id) {
+      o.onPick(id);
+      jump(END + 0.25);
+    }
+  };
+
+  size();
+  addEventListener("resize", size);
+  addEventListener("pointermove", onMove, { passive: true });
+  canvas.addEventListener("click", onClick);
+
+  return {
+    /** Draws every scene once, so nothing has to compile in the middle of the story. */
+    async warmUp(progress: (done: number) => void, signal: AbortSignal) {
+      const scenes = [2.5, 4.6, 8.5, 11.6, 12.6, 14.6];
+      for (let i = 0; i < scenes.length && !signal.aborted; i++) {
+        world.update(scenes[i], 0);
+        world.render(null, Math.ceil(view.width / 3), Math.ceil(view.height / 3));
+        progress((i + 1) / scenes.length);
+        await new Promise((next) => setTimeout(next));
+      }
+    },
+    /** Begins at the desk, coming out of the loading stripes, or at the end, inside Aiko OS. */
+    start(at: "intro" | "desktop") {
+      cancelAnimationFrame(frameId);
+      if (at === "desktop") {
+        jump(END + 0.25);
+        u = END + 0.2;
+        desktop = true;
+      } else {
+        jump(0);
+        u = 0;
+        intro = still ? 9 : 0;
+      }
+      last = performance.now();
+      frame(last);
+    },
+    toDesk: () => jump(0),
+    toDesktop: () => jump(END + 0.25),
+    destroy() {
+      cancelAnimationFrame(frameId);
+      removeEventListener("resize", size);
+      removeEventListener("pointermove", onMove);
+      canvas.removeEventListener("click", onClick);
+      document.body.style.cursor = "";
+      deck.setTone(18000);
+      renderer.dispose();
+    },
+  };
+}

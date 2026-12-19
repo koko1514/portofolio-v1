@@ -1,0 +1,210 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { person } from "@/lib/data";
+import { deck } from "@/lib/deck";
+import { STRIPES } from "@/lib/palette";
+import Desktop, { type DesktopHandle } from "../os/Desktop";
+import { isProgram, type ProgramId } from "../os/registry";
+import { captions } from "./content";
+import type { Engine } from "./engine";
+import { createProgress, LANES, loadFonts, loadImage } from "./load";
+import SoundButton from "./SoundButton";
+import { TRACK } from "./timeline";
+import "./story.css";
+
+/** Keeps the address in step, so Back and Reload return to Aiko OS when the visitor was there. */
+function remember(desktop: boolean) {
+  const url = desktop ? "/#desktop" : "/";
+  if (location.pathname + location.hash !== url) history.replaceState(null, "", url);
+}
+
+export default function Story() {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const track = useRef<HTMLDivElement>(null);
+  const words = useRef<HTMLDivElement>(null);
+  const meter = useRef<HTMLDivElement>(null);
+  const lanes = useRef<HTMLDivElement>(null);
+  const desk = useRef<DesktopHandle>(null);
+  const engine = useRef<Engine | null>(null);
+  /** The visitor is in Aiko OS, whether or not the 3D desk is there yet. */
+  const inside = useRef(false);
+
+  const [loader, setLoader] = useState<"on" | "leaving" | "off">("on");
+  const [desktop, setDesktop] = useState(false);
+  const [room, setRoom] = useState<"loading" | "ready" | "failed">("loading");
+
+  function enterDesktop(first?: ProgramId) {
+    inside.current = true;
+    setDesktop(true);
+    if (first) setTimeout(() => inside.current && desk.current?.open(first), 260);
+    remember(true);
+  }
+
+  useEffect(() => {
+    const abort = new AbortController();
+    const { signal } = abort;
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let first: ProgramId | undefined;
+
+    async function load() {
+      const progress = createProgress(
+        [...(lanes.current?.children ?? [])] as HTMLElement[],
+        signal,
+      );
+      const [{ createEngine }, posters, portrait] = await Promise.all([
+        import("./engine").then((m) => (progress.set(0, 0.8), m)),
+        loadImage("/img/posters.webp", signal, (v) => progress.set(2, v)),
+        loadImage("/img/portrait.webp", signal, (v) => progress.set(3, v)),
+        loadFonts((v) => progress.set(1, v)),
+      ]);
+      if (signal.aborted) return;
+      const made = createEngine({
+        canvas: canvas.current!,
+        track: track.current!,
+        captions: words.current!,
+        meter: meter.current!,
+        images: { posters, portrait },
+        still,
+        onPick: (id) => (first = id),
+        onDesktop: (open) => {
+          if (open) {
+            enterDesktop(first);
+            first = undefined;
+          } else {
+            inside.current = false;
+            setDesktop(false);
+            remember(false);
+          }
+        },
+      });
+      engine.current = made;
+      signal.addEventListener("abort", made.destroy);
+      await made.warmUp((v) => progress.set(0, 0.8 + 0.2 * v), signal);
+      if (!inside.current) await progress.full;
+      if (signal.aborted) return;
+      setRoom("ready");
+      if (inside.current) made.start("desktop");
+      else {
+        made.start("intro");
+        // two frames later the 3D stripes are under the loading stripes, and these can fade
+        requestAnimationFrame(() => requestAnimationFrame(() => setLoader("leaving")));
+      }
+    }
+
+    async function begin() {
+      history.scrollRestoration = "manual";
+      const hash = location.hash.slice(1);
+      await Promise.resolve();
+      if (signal.aborted) return;
+      if (still || hash === "desktop" || isProgram(hash)) {
+        setLoader("off");
+        enterDesktop(isProgram(hash) ? hash : undefined);
+      }
+      try {
+        await load();
+      } catch (error) {
+        if (signal.aborted) return;
+        // no 3D on this device or connection: everything is in Aiko OS as well
+        console.warn("The 3D desk could not start, so Aiko OS opened instead.", error);
+        setRoom("failed");
+        setLoader("off");
+        if (!inside.current) enterDesktop();
+      }
+    }
+    void begin();
+
+    return () => {
+      abort.abort();
+      engine.current = null;
+      inside.current = false;
+      history.scrollRestoration = "auto";
+      deck.stop();
+    };
+  }, []);
+
+  function openDesktop() {
+    if (room === "ready") engine.current?.toDesktop();
+    else {
+      setLoader("off");
+      enterDesktop();
+    }
+  }
+
+  function leaveDesktop() {
+    desk.current?.closeAll();
+    engine.current?.toDesk();
+  }
+
+  return (
+    <div className="story">
+      <h1 className="sr-only">
+        {person.name}, {person.headline}
+      </h1>
+      <canvas ref={canvas} className="story-view" aria-hidden="true" />
+
+      {loader !== "off" && (
+        <div
+          ref={lanes}
+          className={loader === "leaving" ? "loader is-leaving" : "loader"}
+          role="status"
+          aria-label="Loading the 3D desk"
+          onTransitionEnd={(e) => {
+            if (e.target === e.currentTarget) setLoader("off");
+          }}
+        >
+          {LANES.map((name, i) => (
+            <div key={name} style={{ "--c": STRIPES[i] } as React.CSSProperties}>
+              <span>{name}</span>
+              <i aria-hidden="true">
+                <span>{name}</span>
+              </i>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <header className={desktop ? "story-bar is-off" : "story-bar"}>
+        <a href={person.github}>GitHub</a>
+        <a href={person.linkedin}>LinkedIn</a>
+        <span />
+        <SoundButton on="Pause music" />
+        <button onClick={openDesktop}>Open the desktop</button>
+      </header>
+
+      <div ref={words}>
+        {captions.map((c) => (
+          <section
+            key={c.title}
+            className={`caption ${c.width ?? ""}`}
+            data-from={c.from}
+            data-to={c.to}
+          >
+            <h2 aria-label={c.title}>
+              {c.title.split(" ").map((word, i) => (
+                <span key={i} aria-hidden="true">
+                  <i>{word}</i>{" "}
+                </span>
+              ))}
+            </h2>
+            {c.body}
+          </section>
+        ))}
+      </div>
+      <div ref={meter} className="meter" aria-hidden="true">
+        <b>0.0</b>
+        <span>Days</span>
+      </div>
+      {room !== "failed" && <div ref={track} style={{ height: `${TRACK * 100}vh` }} />}
+
+      <Desktop ref={desk} active={desktop} onLeave={room === "ready" ? leaveDesktop : undefined} />
+      <noscript>
+        <style>
+          {
+            ".loader,.story-bar{display:none!important}.os{opacity:1!important;visibility:visible!important}"
+          }
+        </style>
+      </noscript>
+    </div>
+  );
+}

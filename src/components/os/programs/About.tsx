@@ -1,0 +1,64 @@
+import { useEffect, useRef, useState } from "react";
+import { experience, person } from "@/lib/data";
+import { dither, portraitCrop } from "@/lib/pixels";
+
+export default function About({ onMusic }: { onMusic: () => void }) {
+  const dots = useRef<HTMLCanvasElement>(null);
+  const real = useRef<HTMLCanvasElement>(null);
+  const [photo, setPhoto] = useState(false);
+
+  useEffect(() => {
+    const img = new Image();
+    img.onload = () => {
+      const crop = portraitCrop(img);
+      const pixels = dither(img, crop, 178, 210, ["ink", "brown", "red", "orange", "cream"], 1.15);
+      dots.current?.getContext("2d")!.drawImage(pixels, 0, 0);
+      real.current?.getContext("2d")!.drawImage(img, ...crop, 0, 0, 534, 630);
+    };
+    img.src = "/img/portrait.webp";
+    return () => {
+      img.onload = null;
+    };
+  }, []);
+
+  return (
+    <div className="two about">
+      <div>
+        <div
+          className={photo ? "portrait is-photo" : "portrait"}
+          role="img"
+          aria-label="Portrait of Aiko"
+        >
+          <canvas ref={dots} width="178" height="210" />
+          <canvas ref={real} width="534" height="630" />
+        </div>
+        <div className="actions">
+          <button className="quiet" onClick={() => setPhoto(!photo)}>
+            {photo ? "Back to pixels" : "Show the photo"}
+          </button>
+        </div>
+      </div>
+      <div>
+        <h3>Hi, I&apos;m Aiko</h3>
+        <p>{person.intro}</p>
+        <p>Outside work, I love EDM and DJ music.</p>
+        <div className="actions">
+          <a href={person.linkedin}>Message me on LinkedIn</a>
+          <a href={`mailto:${person.email}`}>Email me</a>
+          <button className="quiet" onClick={onMusic}>
+            Open Music
+          </button>
+        </div>
+        <ul className="experience">
+          {experience.map((e) => (
+            <li key={e.role}>
+              <b>{e.role}</b>
+              <span>{e.place}</span>
+              <span>{e.period}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}

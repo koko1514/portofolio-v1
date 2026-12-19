@@ -1,0 +1,33 @@
+.disk {
+  position: relative;
+  width: clamp(150px, 21vw, 270px);
+  aspect-ratio: 1 / 1.03;
+  flex: none;
+  background: color-mix(in srgb, var(--c), #fff 12%);
+  border: 3px solid var(--ink);
+  border-radius: 4px 22px 4px 4px;
+  transform: rotate(5deg);
+  transition: transform 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.disk span {
+  position: absolute;
+  inset: 8% 10% 43%;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  background: var(--cream);
+  border: 3px solid var(--ink);
+  border-top: 14px solid var(--red);
+  color: var(--ink);
+  font: clamp(24px, 3vw, 40px) / 0.82 var(--dots);
+}
+.disk i {
+  position: absolute;
+  left: 24%;
+  right: 20%;
+  bottom: 0;
+  height: 31%;
+  background: linear-gradient(90deg, #c9c9c4 62%, var(--ink) 62% 82%, #c9c9c4 82%);
+  border: 3px solid var(--ink);
+  border-bottom: 0;
+}
