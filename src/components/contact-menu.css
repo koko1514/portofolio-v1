@@ -15,24 +15,66 @@
   top: calc(100% + 8px);
   right: 0;
   width: min(290px, 100vw - 32px);
-  background: var(--cream);
-  border: 2px solid var(--ink);
+  clip-path: inset(0);
   color: var(--ink);
   font: 450 15px/1.4 var(--text);
   white-space: normal;
 }
 .contact > div > * {
+  position: relative;
   display: block;
   width: 100%;
   padding: 11px 14px;
-  background: none;
+  background: var(--cream);
+  border: 2px solid var(--ink);
   color: inherit;
   text-align: left;
   text-decoration: none;
   overflow-wrap: anywhere;
 }
 .contact > div > * + * {
-  border-top: 2px solid var(--ink);
+  margin-top: -2px;
+}
+
+/* the rows wait in a stack above the menu, and slide out from under each other */
+.contact > div > * {
+  --up: translateY(calc(-100% * var(--n)));
+  z-index: calc(5 - var(--n));
+  transform: var(--up);
+  transition: transform 0.2s ease-in;
+}
+.contact > div > :nth-child(1) {
+  --n: 1;
+}
+.contact > div > :nth-child(2) {
+  --n: 2;
+}
+.contact > div > :nth-child(3) {
+  --n: 3;
+}
+.contact > div > :nth-child(4) {
+  --n: 4;
+  --up: translateY(-600%); /* this row is lower than the others, so it has further to go */
+}
+.contact[open] > div > * {
+  transform: none;
+  animation: contact-row 0.42s cubic-bezier(0.16, 1, 0.3, 1) calc((var(--n) - 1) * 45ms) backwards;
+}
+@keyframes contact-row {
+  from {
+    transform: var(--up);
+  }
+}
+/* keeps the rows on screen while they slide back. older browsers close at once */
+.contact::details-content {
+  transition: content-visibility 0.2s allow-discrete;
+}
+@media (prefers-reduced-motion: reduce) {
+  .contact > div > *,
+  .contact::details-content {
+    animation: none !important;
+    transition: none;
+  }
 }
 .contact b {
   display: block;
