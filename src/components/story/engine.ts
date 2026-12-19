@@ -82,6 +82,7 @@ export function createEngine(o: Options) {
     if (!shown) return;
     view.width = innerWidth;
     view.height = innerHeight;
+    const before = unit;
     unit = o.track.offsetHeight / TRACK;
     renderer.setPixelRatio(Math.min(devicePixelRatio || 1, isSmall(view) ? 1.5 : 2));
     renderer.setSize(view.width, view.height, false);
@@ -89,6 +90,7 @@ export function createEngine(o: Options) {
     room.resize();
     lastScreen.resize(view);
     lastTexture.dispose(); // its size has changed
+    if (started && unit !== before) jump(place); // the page is longer or shorter now
   }
   function jump(screens: number) {
     place = screens;
@@ -208,7 +210,7 @@ export function createEngine(o: Options) {
     const t = now / 1000;
     last = now;
     deck.tick(now);
-    place = scrollY / unit;
+    if (innerHeight === view.height) place = scrollY / unit; // or else size() is about to run
 
     intro += dt * (scrollY > 60 ? 2.2 : 1);
     if (scrollY > unit * 2) intro = 9;
