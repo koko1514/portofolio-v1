@@ -122,14 +122,6 @@ export default function Story() {
     };
   }, []);
 
-  function openDesktop() {
-    if (room === "ready") engine.current?.toDesktop();
-    else {
-      setLoader("off");
-      enterDesktop();
-    }
-  }
-
   function leaveDesktop() {
     desk.current?.closeAll();
     engine.current?.toDesk();
@@ -171,12 +163,12 @@ export default function Story() {
         </div>
       )}
 
-      <header className={desktop ? "story-bar is-off" : "story-bar"}>
+      <header className={desktop || loader === "on" ? "story-bar is-off" : "story-bar"}>
         <a href={person.github}>GitHub</a>
         <a href={person.linkedin}>LinkedIn</a>
         <span />
         <SoundButton on="Pause music" />
-        <button onClick={openDesktop}>Open the desktop</button>
+        <button onClick={() => engine.current?.toDesktop()}>Open the desktop</button>
       </header>
 
       <div ref={words}>

@@ -30,7 +30,6 @@ html:has(.story)::-webkit-scrollbar {
   padding: 14px var(--margin);
   font-weight: 600;
   transition: opacity 0.25s;
-  animation: loader-in 0.6s ease-out backwards;
 }
 .story-bar.is-off {
   opacity: 0;
