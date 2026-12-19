@@ -4,6 +4,7 @@ import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "reac
 import { deck } from "@/lib/deck";
 import { PALETTE } from "@/lib/palette";
 import ContactMenu from "../ContactMenu";
+import PixelIcon from "../Icon";
 import MusicToggle from "../MusicToggle";
 import { playGhosts } from "./ghosts";
 import About from "./programs/About";
@@ -52,6 +53,14 @@ export default function Desktop({ active, onLeave, ref }: Props) {
     iconOf(id).focus({ preventScroll: true });
   }
 
+  /** One after the other, from the top one down. On a phone only the top one can be seen. */
+  function closeEach() {
+    if (innerWidth <= 760 || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      close(top!);
+      setStack([]);
+    } else [...stack].reverse().forEach((id, i) => setTimeout(() => close(id), i * 90));
+  }
+
   useImperativeHandle(ref, () => ({ open, closeAll: () => setStack([]) }));
 
   useEffect(() => {
@@ -97,6 +106,12 @@ export default function Desktop({ active, onLeave, ref }: Props) {
           <strong>AikoOS</strong>
         )}
         <span />
+        {stack.length > 1 && (
+          <button className="close-all" aria-label="Close all windows" onClick={closeEach}>
+            <PixelIcon name="windows" />
+            <span>Close all</span>
+          </button>
+        )}
         <MusicToggle />
         <ContactMenu />
       </div>

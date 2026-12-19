@@ -94,6 +94,17 @@
   font-weight: 400;
   text-decoration: none;
 }
+.os-bar > .close-all {
+  animation: close-all 0.24s steps(6);
+}
+@keyframes close-all {
+  from {
+    clip-path: inset(0 0 100%);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
 .os-bar > .contact {
   height: 100%;
 }
@@ -490,6 +501,9 @@
   .os-bar summary {
     padding: 0 9px;
   }
+  .close-all span {
+    display: none;
+  }
   .os-icons {
     left: 8px;
     right: 8px;
@@ -545,6 +559,9 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .os-bar > .close-all {
+    animation: none;
+  }
   .os,
   .os .os-bar.os-bar,
   .os .os-icons > *,
