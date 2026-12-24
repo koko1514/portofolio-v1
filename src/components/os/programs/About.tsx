@@ -28,7 +28,7 @@ export default function About({ onMusic }: { onMusic: () => void }) {
         <div
           className={photo ? "portrait is-photo" : "portrait"}
           role="img"
-          aria-label="Portrait of Aiko"
+          aria-label={`Portrait of ${person.name}`}
         >
           <canvas ref={dots} width="178" height="210" />
           <canvas ref={real} width="534" height="630" />

@@ -10,7 +10,7 @@ export const person = {
   description:
     "Portfolio of Sergius Aiko Wicaksono, an Information Systems student in Bandung who builds Odoo modules for manufacturing companies.",
   intro:
-    "I study Information Systems at Institut Teknologi Harapan Bangsa in Bandung, and I build Odoo modules for manufacturing companies at CV. Aplysit.",
+    "My full name is Sergius Aiko Wicaksono. I study Information Systems at Institut Teknologi Harapan Bangsa in Bandung, and I build Odoo modules for manufacturing companies at CV. Aplysit.",
   github: "https://github.com/koko1514",
   linkedin: "https://www.linkedin.com/in/sergius-aiko/",
   email: "sergiusaiko15@gmail.com",
