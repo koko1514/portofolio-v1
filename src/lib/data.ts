@@ -1,6 +1,6 @@
 // Every word about me lives here. Change a fact once and it changes on the desk, in AikoOS and on the project pages.
 
-export const SITE_URL = "https://portofolio-v1-khaki.vercel.app";
+export const SITE_URL = "https://sergiusaiko.vercel.app";
 
 export const person = {
   name: "Sergius Aiko Wicaksono",
