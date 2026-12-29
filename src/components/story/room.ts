@@ -3,7 +3,8 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import { DISPLAY } from "@/lib/fonts";
 import { clamp, ease, seg, smooth } from "@/lib/math";
 import { makeCanvas } from "@/lib/pixels";
-import { programs, type ProgramId } from "../os/registry";
+import { nameOf, programs, type ProgramId } from "../os/registry";
+import type { Speech } from "@/lib/speech";
 import { createDiskModel } from "./disk";
 import { DIVE, isSmall, OUT, type View } from "./timeline";
 
@@ -261,13 +262,13 @@ const LYING = turn(-Math.PI / 2, 0, 0);
 const ON_DESK: ProgramId[] = ["coachbuilding", "daftar-tonton", "about", "music"];
 const DISKS = ON_DESK.map((id) => programs.find((p) => p.id === id)!);
 
-const createDisk = ({ id, label, color }: (typeof DISKS)[number]) => ({
-  id,
+const createDisk = (program: (typeof DISKS)[number], { t }: Speech) => ({
+  id: program.id,
   lift: 0,
-  ...createDiskModel(label, color),
+  ...createDiskModel(nameOf(program, t), program.color),
 });
 
-export function createRoom(view: View, screen: THREE.Texture) {
+export function createRoom(view: View, screen: THREE.Texture, speech: Speech) {
   const scene = new THREE.Scene();
   const background = (scene.background = NIGHT.clone());
 
@@ -295,7 +296,7 @@ export function createRoom(view: View, screen: THREE.Texture) {
   const coffee = paint("#3a1d12", 0.3);
   put(scene, new THREE.CylinderGeometry(0.53, 0.53, 0.02, 36), coffee, -5.1, 1.22, 2.6);
 
-  const disks = DISKS.map(createDisk);
+  const disks = DISKS.map((program) => createDisk(program, speech));
   for (const d of disks) scene.add(d.group);
   const targets = [...disks.flatMap((d) => d.parts), ...keyboard.keys.map((k) => k.target)];
   const ray = new THREE.Raycaster();
@@ -308,6 +309,10 @@ export function createRoom(view: View, screen: THREE.Texture) {
       if (small === isSmall(view)) return;
       small = isSmall(view);
       wall.write(small);
+    },
+    /** Writes the names on the disks again, in another language. */
+    speak({ t }: Speech) {
+      disks.forEach((d, i) => d.write(nameOf(DISKS[i], t)));
     },
     /** The disk or the key under a point of the window, if any. */
     at(x: number, y: number, camera: THREE.Camera): { disk?: ProgramId; key?: number } {

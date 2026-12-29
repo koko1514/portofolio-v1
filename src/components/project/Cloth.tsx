@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { decimal } from "@/lib/lang";
 import { STRIPES } from "@/lib/palette";
+import { useSpeech } from "@/lib/use-speech";
 import { useTween } from "./use-tween";
 import "./cloth.css";
 
@@ -11,22 +13,23 @@ const marks = Array.from({ length: 12 }, (_, i) => i + 1);
 
 /** The median lead time as a length of cloth. The 3-day rule cuts it, and the rest falls away. */
 export default function Cloth() {
+  const { t, lang } = useSpeech();
   const [cut, setCut] = useState(false);
   const days = useTween(cut ? CUT : DAYS);
   return (
     <div className="cloth">
       <div className="cloth-top">
         <p aria-live="polite">
-          <b aria-hidden="true">{days.toFixed(1)}</b>
-          <span className="sr-only">{cut ? CUT : DAYS}</span> days
-          <small>{cut ? "Simulated median lead time" : "Actual median lead time"}</small>
+          <b aria-hidden="true">{decimal(days, lang)}</b>
+          <span className="sr-only">{decimal(cut ? CUT : DAYS, lang)}</span> {t.days}
+          <small>{cut ? t.simulatedMedian : t.actualMedian}</small>
         </p>
-        <div className="cloth-choice" role="group" aria-label="Scenario">
+        <div className="cloth-choice" role="group" aria-label={t.scenario}>
           <button aria-pressed={!cut} onClick={() => setCut(false)}>
-            What happened
+            {t.whatHappened}
           </button>
           <button aria-pressed={cut} onClick={() => setCut(true)}>
-            3-day rule
+            {t.threeDayRule}
           </button>
         </div>
       </div>

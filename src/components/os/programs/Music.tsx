@@ -3,6 +3,7 @@ import Icon from "@/components/Icon";
 import { deck } from "@/lib/deck";
 import { PIXEL } from "@/lib/fonts";
 import { PALETTE } from "@/lib/palette";
+import { useSpeech } from "@/lib/use-speech";
 
 const PADS = [
   ["Stab", "#f2a541", "stab"],
@@ -53,6 +54,8 @@ function angleAt(e: React.PointerEvent) {
 }
 
 export default function Music() {
+  const { t } = useSpeech();
+  const words = t.os.music;
   const record = useRef<HTMLCanvasElement>(null);
   const status = useSyncExternalStore(deck.subscribe, deck.status, () => "off");
   const [mix, setMix] = useState(() => deck.mix * 100);
@@ -78,7 +81,7 @@ export default function Music() {
         width="120"
         height="120"
         role="img"
-        aria-label="Record. Drag it to scratch."
+        aria-label={words.record}
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId);
           deck.grab(angleAt(e), e.timeStamp);
@@ -88,26 +91,23 @@ export default function Music() {
         onPointerCancel={deck.release}
       />
       <div>
-        <h3>Grab the record</h3>
-        <p>
-          Drag it back and forth to scratch. The music is made live in your browser, with no audio
-          file.
-        </p>
+        <h3>{words.title}</h3>
+        <p>{words.body}</p>
         <div className="actions">
           <button className="play" onClick={deck.toggle}>
             <Icon name={status === "on" ? "pause" : "play"} />
-            {status === "loading" ? "Warming up" : status === "on" ? "Pause" : "Play"}
+            {status === "loading" ? t.warmingUp : status === "on" ? words.pause : words.play}
           </button>
         </div>
         <label className="mix">
-          <span>Drums</span>
-          <span>Chords</span>
+          <span>{words.drums}</span>
+          <span>{words.chords}</span>
           <input
             type="range"
             min="0"
             max="100"
             value={mix}
-            aria-label="Mix between drums and chords"
+            aria-label={words.mix}
             onChange={(e) => {
               setMix(Number(e.target.value));
               deck.setMix(Number(e.target.value) / 100);

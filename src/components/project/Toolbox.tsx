@@ -2,22 +2,18 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { projects, toolGroups, usesTool, type Tool } from "@/lib/data";
+import { usesTool } from "@/lib/data";
+import { useSpeech } from "@/lib/use-speech";
 import Disk from "./Disk";
 import ToolLogo from "./ToolLogo";
 import "./toolbox.css";
 
-const list = new Intl.ListFormat("en");
-
-const noteOf = (tool: Tool) =>
-  tool.note ??
-  `Used in ${list.format(projects.filter((p) => usesTool(p, tool)).map((p) => p.label))}.`;
-
 /** Pick a tool, and the disks of the projects made with it come up. */
 export default function Toolbox({ first = "Odoo" }: { first?: string }) {
-  const [tool, setTool] = useState<Tool>(() =>
-    toolGroups.flatMap((g) => g.tools).find((t) => t.name === first)!,
-  );
+  const { t, lang, projects, toolGroups, to } = useSpeech();
+  const [name, setName] = useState(first);
+  const tool = toolGroups.flatMap((g) => g.tools).find((x) => x.name === name)!;
+  const used = projects.filter((p) => usesTool(p, tool));
   return (
     <div className="toolbox">
       <div className="toolbox-tools">
@@ -25,10 +21,10 @@ export default function Toolbox({ first = "Odoo" }: { first?: string }) {
           <div key={group.name} role="group" aria-label={group.name}>
             <h3>{group.name}</h3>
             <div>
-              {group.tools.map((t) => (
-                <button key={t.name} aria-pressed={t === tool} onClick={() => setTool(t)}>
-                  <ToolLogo name={t.name} />
-                  {t.name}
+              {group.tools.map((x) => (
+                <button key={x.name} aria-pressed={x === tool} onClick={() => setName(x.name)}>
+                  <ToolLogo name={x.name} />
+                  {x.name}
                 </button>
               ))}
             </div>
@@ -37,12 +33,12 @@ export default function Toolbox({ first = "Odoo" }: { first?: string }) {
       </div>
       <p aria-live="polite">
         <b>{tool.name}</b>
-        {noteOf(tool)}
+        {tool.note ?? t.usedIn(new Intl.ListFormat(lang).format(used.map((p) => p.label)))}
       </p>
       <ul>
         {projects.map((p) => (
-          <li key={p.slug} className={usesTool(p, tool) ? "is-used" : undefined}>
-            {usesTool(p, tool) && <Link href={`/projects/${p.slug}`} aria-label={p.name} />}
+          <li key={p.slug} className={used.includes(p) ? "is-used" : undefined}>
+            {used.includes(p) && <Link href={to(`/projects/${p.slug}`)} aria-label={p.name} />}
             <Disk label={p.label} color={p.color} />
           </li>
         ))}

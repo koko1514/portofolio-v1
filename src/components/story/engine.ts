@@ -3,6 +3,7 @@ import { deck } from "@/lib/deck";
 import { createKeySound } from "@/lib/key-sound";
 import { clamp, lerp, seg, smooth, smoother } from "@/lib/math";
 import type { ProjectSlug } from "@/lib/data";
+import type { Speech } from "@/lib/speech";
 import type { ProgramId } from "../os/registry";
 import { lens, pixelSize, widen } from "./camera";
 import { createCaptions, createMeter } from "./captions";
@@ -38,6 +39,7 @@ type Options = {
   meter: HTMLElement;
   images: Images;
   still: boolean;
+  speech: Speech;
   /** The camera entered or left AikoOS. `soft`: it fades in over a scene of the story. */
   onDesktop: (open: boolean, soft: boolean) => void;
   /** Someone picked a disk on the desk. */
@@ -76,11 +78,12 @@ export function createEngine(o: Options) {
   });
   const tube = new THREE.WebGLRenderTarget(400, 266, { magFilter: THREE.NearestFilter });
 
-  const room = createRoom(view, screenTexture);
+  const room = createRoom(view, screenTexture, o.speech);
   room.glass.world.value = tube.texture;
-  const world = createWorld(renderer, view, o.images, still);
+  const world = createWorld(renderer, view, o.images, still, o.speech);
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 120);
-  const showCaptions = createCaptions(o.captions);
+  let speech = o.speech;
+  let showCaptions = createCaptions(o.captions);
   const showMeter = createMeter(o.meter);
 
   let unit = 1; // pixels of scroll per screen. it does not change when a phone hides its address bar
@@ -253,8 +256,8 @@ export function createEngine(o: Options) {
     }
     if (inside < 1) {
       const after = u > OUT || zoom !== null;
-      if (after) lastScreen.draw(zoom ?? seg(u, DIVE, END - 0.3), still ? 0 : t, u > OUT);
-      else screen.draw(u, still ? 0 : t, flat);
+      if (after) lastScreen.draw(zoom ?? seg(u, DIVE, END - 0.3), still ? 0 : t, u > OUT, speech);
+      else screen.draw(u, still ? 0 : t, flat, speech);
       const texture = after ? lastTexture : screenTexture;
       texture.needsUpdate = true;
       room.glass.picture.value = texture;
@@ -337,7 +340,7 @@ export function createEngine(o: Options) {
     if (soft && now - desktopSince < FADE) return; // the scene stays as it was below the fade
     const told = u < OUT ? w : 99;
     showCaptions(told);
-    showMeter(told, world.daysAt(w));
+    showMeter(told, world.daysAt(w), speech);
     sway.x += ((still ? 0 : pointer.x) - sway.x) * 0.06;
     sway.y += ((still ? 0 : pointer.y) - sway.y) * 0.06;
 
@@ -490,6 +493,14 @@ export function createEngine(o: Options) {
       jump(place);
       last = performance.now();
       frame(last);
+    },
+    /** The visitor picked another language. The new captions are on the page already. */
+    speak(next: Speech) {
+      if (next === speech) return;
+      speech = next;
+      showCaptions = createCaptions(o.captions);
+      room.speak(next);
+      world.speak(next);
     },
     atShelf: () => started && !desktop && atShelf(),
     /** The visitor comes back from a project: its disk is still in front of the camera, and goes home. */

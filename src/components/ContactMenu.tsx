@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { person } from "@/lib/data";
+import { useSpeech } from "@/lib/use-speech";
 import Icon from "./Icon";
 import "./contact-menu.css";
 
@@ -9,6 +10,7 @@ const short = (url: string) => url.replace(/^https:\/\/(www\.)?|\/$/g, "");
 
 /** The ways to reach me, behind one button in every top bar. It also opens without JavaScript. */
 export default function ContactMenu() {
+  const { t } = useSpeech();
   const menu = useRef<HTMLDetailsElement>(null);
   const [copied, setCopied] = useState(false);
 
@@ -43,7 +45,7 @@ export default function ContactMenu() {
     >
       <summary>
         <Icon name="mail" />
-        Contact
+        {t.contact}
       </summary>
       <div>
         <a href={`mailto:${person.email}`}>
@@ -69,9 +71,7 @@ export default function ContactMenu() {
         </a>
         <button onClick={copy}>
           <Icon name={copied ? "check" : "copy"} />
-          <span aria-live="polite">
-            {copied ? "Email address copied" : "Copy my email address"}
-          </span>
+          <span aria-live="polite">{copied ? t.emailCopied : t.copyEmail}</span>
         </button>
       </div>
     </details>

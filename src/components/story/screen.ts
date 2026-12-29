@@ -3,6 +3,7 @@ import { PIXEL } from "@/lib/fonts";
 import { lerp, seg, smooth } from "@/lib/math";
 import { PALETTE, type Ink } from "@/lib/palette";
 import { drawWallpaper, makeCanvas, wallpaperSize } from "@/lib/pixels";
+import type { Speech } from "@/lib/speech";
 import { seenGlass } from "./room";
 import { OUT, type View } from "./timeline";
 
@@ -23,7 +24,7 @@ export function createScreen() {
     if (t % 1.1 < 0.75) say(second, 192, "orange");
   };
 
-  function loading(u: number) {
+  function loading(u: number, words: string) {
     const colours = Object.values(PALETTE);
     for (let y = 0; y < HEIGHT; y += 10) {
       ctx.fillStyle = colours[((y * 7 + Math.floor(u * 60) * 13) >> 1) % 8];
@@ -34,7 +35,9 @@ export function createScreen() {
     ctx.font = `32px ${PIXEL}`;
     ctx.textAlign = "left";
     ctx.fillStyle = PALETTE.cream;
-    ctx.fillText("Loading Truck ERP", 58, 134);
+    const size = Math.min(32, (32 * 284) / ctx.measureText(words).width);
+    ctx.font = `${size}px ${PIXEL}`;
+    ctx.fillText(words, 58, 134);
     ctx.fillStyle = PALETTE.ink;
     ctx.fillRect(58, 164, 284, 18);
     ctx.fillStyle = "#f2a541";
@@ -44,14 +47,15 @@ export function createScreen() {
   return {
     canvas,
     /** `flat` goes from 1 to 0 while the loading stripes turn into the hills of the wallpaper. */
-    draw(u: number, t: number, flat: number) {
-      if (u >= 2.05 && u <= OUT) return loading(u);
+    draw(u: number, t: number, flat: number, speech: Speech) {
+      const words = speech.t.story.screen;
+      if (u >= 2.05 && u <= OUT) return loading(u, words.loading);
       drawWallpaper(ctx, WIDTH, HEIGHT, t, 0.36, {
         flat,
         levels: deck.sounding ? deck.levels : null,
       });
       if (flat) return;
-      prompt("Odoo Developer, Bandung", u < 1.2 ? "Scroll to start" : "Insert a disk", t);
+      prompt(speech.person.role, u < 1.2 ? words.start : words.insert, t);
     },
   };
 }
@@ -82,7 +86,8 @@ export function createLastScreen() {
       fit.y = paper.h / seen.down / canvas.height;
     },
     /** `fall` goes from 0 to 1 while the camera falls in. `told`: the visitor has seen the story. */
-    draw(fall: number, t: number, told: boolean) {
+    draw(fall: number, t: number, told: boolean, speech: Speech) {
+      const say = speech.t.story.screen;
       const { width, height } = canvas;
       const k = smooth(seg(fall, 0, 0.86));
       const x = Math.round(side * k);
@@ -97,13 +102,9 @@ export function createLastScreen() {
       ctx.font = `${Math.round(height * 0.08)}px ${PIXEL}`;
       ctx.textAlign = "center";
       ctx.fillStyle = PALETTE.cream;
-      ctx.fillText(
-        told ? "Want to look around?" : "Odoo Developer, Bandung",
-        width / 2,
-        height * 0.55,
-      );
+      ctx.fillText(told ? say.look : speech.person.role, width / 2, height * 0.55);
       ctx.fillStyle = PALETTE.orange;
-      const next = told ? "Scroll to open AikoOS" : "Scroll to start";
+      const next = told ? say.open : say.start;
       if (t % 1.1 < 0.75) ctx.fillText(next, width / 2, height * 0.64);
       ctx.globalAlpha = 1;
     },

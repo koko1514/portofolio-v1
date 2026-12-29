@@ -1,9 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { projectIn } from "@/lib/content";
 import { projectBySlug } from "@/lib/data";
+import { langOf } from "@/lib/lang";
 import { clamp } from "@/lib/math";
+import { SPEECH } from "@/lib/speech";
 import { createHiss, type Hiss } from "./hiss";
 import { startSnow, strength } from "./snow";
 import "./no-signal.css";
@@ -27,14 +30,25 @@ function angleAt(e: React.PointerEvent) {
   );
 }
 
+const still = () => () => {};
+
 export default function NoSignal() {
+  // one page is made for every wrong address, so only the browser knows the language
+  const lang = useSyncExternalStore(
+    still,
+    () => langOf(location.pathname),
+    () => "en" as const,
+  );
+  const { t, to } = SPEECH[lang];
+  const words = t.lost;
   const canvas = useRef<HTMLCanvasElement>(null);
   const dial = useRef(0);
   const hiss = useRef<Hiss | null>(null);
   const grip = useRef<{ angle: number; value: number } | null>(null);
   const [value, setValue] = useState(0);
   const [sound, setSound] = useState(false);
-  const found = CHANNELS.find((c) => strength(value, c.at) > 0.85)?.project;
+  const channel = CHANNELS.find((c) => strength(value, c.at) > 0.85)?.project;
+  const found = channel && projectIn(lang, channel.slug);
 
   useEffect(() => {
     const stop = startSnow(canvas.current!, CHANNELS, () => dial.current);
@@ -70,20 +84,16 @@ export default function NoSignal() {
       <canvas ref={canvas} aria-hidden="true" />
       <div className="nosignal-card">
         <div role="status">
-          <h1>{found ? found.label : "No signal"}</h1>
-          <p>
-            {found
-              ? found.lede
-              : "There is no page at this address. Turn the dial to find a project, or go back to the desk."}
-          </p>
+          <h1>{found ? found.label : words.title}</h1>
+          <p>{found ? found.lede : words.body}</p>
         </div>
         <nav>
-          <Link href="/">Back to the desk</Link>
-          {found && <Link href={`/projects/${found.slug}`}>Open this project</Link>}
+          <Link href={to("/")}>{words.back}</Link>
+          {found && <Link href={to(`/projects/${found.slug}`)}>{words.open}</Link>}
         </nav>
       </div>
       <div className="nosignal-dial">
-        <button onClick={toggleSound}>{sound ? "Turn the sound off" : "Turn the sound on"}</button>
+        <button onClick={toggleSound}>{sound ? words.soundOff : words.soundOn}</button>
         <label
           className="knob"
           style={{ "--turn": turn(value) } as React.CSSProperties}
@@ -104,14 +114,14 @@ export default function NoSignal() {
           onPointerUp={release}
           onPointerCancel={release}
         >
-          <span className="sr-only">Tune the channel</span>
+          <span className="sr-only">{words.tune}</span>
           <input
             type="range"
             min={0}
             max={100}
             step={4}
             value={value}
-            aria-valuetext={found ? found.label : "No signal"}
+            aria-valuetext={found ? found.label : words.title}
             onChange={(e) => tune(Number(e.target.value))}
           />
           {CHANNELS.map((c, i) => (

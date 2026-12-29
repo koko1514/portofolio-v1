@@ -1,4 +1,5 @@
 // Every word about me lives here. Change a fact once and it changes on the desk, in AikoOS and on the project pages.
+// The Indonesian words are in data.id.ts: change them together.
 
 export const SITE_URL = "https://sergiusaiko.vercel.app";
 
@@ -16,7 +17,7 @@ export const person = {
   email: "sergiusaiko15@gmail.com",
 };
 
-type Job = { role: string; place: string; period: string; work?: string[] };
+export type Job = { role: string; place: string; period: string; work?: string[] };
 
 export const experience: Job[] = [
   {
@@ -92,7 +93,8 @@ export type Project = {
   share?: number;
   link?: { label: string; href: string };
   sections: { heading: string; body: string[] }[];
-  facts: { label: string; value: string }[];
+  /** `tools`: the value lists what it was made with. */
+  facts: { label: string; value: string; tools?: boolean }[];
 };
 
 export const DASHBOARD_URL =
@@ -175,7 +177,7 @@ export const projects: Project[] = [
     facts: [
       { label: "Made for", value: "Group coursework project, ITHB" },
       { label: "When", value: "September 2024 to May 2026" },
-      { label: "Built with", value: "Next.js, TypeScript, Tailwind CSS, Odoo 18" },
+      { label: "Built with", value: "Next.js, TypeScript, Tailwind CSS, Odoo 18", tools: true },
     ],
   },
   {
@@ -213,7 +215,7 @@ export const projects: Project[] = [
     ],
     facts: [
       { label: "Runs on", value: "Windows" },
-      { label: "Built with", value: "Electron, React, TypeScript, SQLite" },
+      { label: "Built with", value: "Electron, React, TypeScript, SQLite", tools: true },
     ],
   },
   {
@@ -264,7 +266,7 @@ export const projects: Project[] = [
     facts: [
       { label: "Made for", value: "Business Analytics final project, ITHB" },
       { label: "When", value: "November to December 2026" },
-      { label: "Tools", value: "Python, chi-square, Spearman, Looker Studio" },
+      { label: "Tools", value: "Python, chi-square, Spearman, Looker Studio", tools: true },
     ],
   },
   {
@@ -303,7 +305,7 @@ export const projects: Project[] = [
     facts: [
       { label: "Made for", value: "Himpunan Mahasiswa Sistem Informasi ITHB" },
       { label: "When", value: "March to August 2026" },
-      { label: "Built with", value: "Next.js, TypeScript, Tailwind CSS, Three.js" },
+      { label: "Built with", value: "Next.js, TypeScript, Tailwind CSS, Three.js", tools: true },
     ],
   },
   {
@@ -354,7 +356,7 @@ export const projects: Project[] = [
     facts: [
       { label: "Made for", value: "Internet of Things course, ITHB, by a team of two" },
       { label: "When", value: "October to November 2026" },
-      { label: "Built with", value: "ESP32, RFID, Bluetooth Low Energy, Blynk" },
+      { label: "Built with", value: "ESP32, RFID, Bluetooth Low Energy, Blynk", tools: true },
     ],
   },
   {
@@ -389,7 +391,7 @@ export const projects: Project[] = [
     ],
     facts: [
       { label: "When", value: "March to May 2026" },
-      { label: "Built with", value: "React Native, Expo, TypeScript" },
+      { label: "Built with", value: "React Native, Expo, TypeScript", tools: true },
     ],
   },
   {
@@ -429,7 +431,11 @@ export const projects: Project[] = [
     facts: [
       { label: "Made for", value: "Database Systems course, ITHB, by a team of four" },
       { label: "When", value: "November to December 2025" },
-      { label: "Built with", value: "React, TypeScript, Tailwind CSS, Express, Oracle Database" },
+      {
+        label: "Built with",
+        value: "React, TypeScript, Tailwind CSS, Express, Oracle Database",
+        tools: true,
+      },
     ],
   },
   {
@@ -468,7 +474,7 @@ export const projects: Project[] = [
     facts: [
       { label: "Made for", value: "UI/UX Design course, ITHB, by a team of four" },
       { label: "When", value: "October to November 2025" },
-      { label: "Tools", value: "Figma" },
+      { label: "Tools", value: "Figma", tools: true },
     ],
   },
   {
@@ -503,14 +509,13 @@ export const projects: Project[] = [
     ],
     facts: [
       { label: "When", value: "June 2025" },
-      { label: "Tools", value: "Figma" },
+      { label: "Tools", value: "Figma", tools: true },
     ],
   },
 ];
 
 export const projectBySlug = (slug: string) => projects.find((p) => p.slug === slug);
-export const toolsOf = (project: Project) =>
-  project.facts.find((f) => f.label === "Tools" || f.label === "Built with")?.value;
+export const toolsOf = (project: Project) => project.facts.find((f) => f.tools)?.value;
 
 /** `is` is what the projects call it, when that is not its name. */
 export type Tool = { name: string; is?: string; note?: string };
@@ -569,4 +574,11 @@ export const certificates = [
     from: "SAP University Alliance Program at ITHB Career Resource Center",
     when: "October 2025",
   },
+  {
+    name: "Alibaba Cloud Certified Associate: Cloud Engineer",
+    from: "Alibaba Cloud",
+    when: "July 2025, valid until July 2027",
+  },
 ];
+/** Every certificate. LinkedIn sends visitors who are not signed in to the profile instead. */
+export const CERTIFICATES_URL = `${person.linkedin}details/certifications/`;

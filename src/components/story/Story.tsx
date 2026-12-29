@@ -3,25 +3,29 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { person, projectBySlug } from "@/lib/data";
+import { projectBySlug } from "@/lib/data";
 import { deck } from "@/lib/deck";
+import { inLang, isHome, langOf } from "@/lib/lang";
 import { STRIPES } from "@/lib/palette";
+import { SPEECH } from "@/lib/speech";
+import { useSpeech } from "@/lib/use-speech";
 import { setFromShelf } from "@/lib/way-back";
 import Desktop, { type DesktopHandle } from "../os/Desktop";
 import ContactMenu from "../ContactMenu";
 import Icon from "../Icon";
+import LangSwitch from "../LangSwitch";
 import MusicToggle from "../MusicToggle";
 import { isProgram, type ProgramId } from "../os/registry";
-import { captions } from "./content";
+import { captionsIn } from "./content";
 import type { Engine } from "./engine";
 import { cover, reveal, shrink, uncover } from "./passage";
-import { createProgress, LANES, loadFonts, loadImage } from "./load";
+import { createProgress, loadFonts, loadImage } from "./load";
 import { TRACK } from "./timeline";
 import "./story.css";
 
 /** Keeps the address in step, so Back and Reload return to AikoOS when the visitor was there. */
 function remember(desktop: boolean) {
-  const url = desktop ? "/#desktop" : "/";
+  const url = inLang(desktop ? "/#desktop" : "/", langOf(location.pathname));
   if (location.pathname + location.hash !== url) history.replaceState(null, "", url);
 }
 
@@ -31,6 +35,8 @@ const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 export default function Story({ shown }: { shown: boolean }) {
   const router = useRouter();
   const path = usePathname();
+  const speech = useSpeech();
+  const { t, person, to } = speech;
   /** The project page the visitor was on last. */
   const project = useRef<ReturnType<typeof projectBySlug>>(undefined);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -101,13 +107,14 @@ export default function Story({ shown }: { shown: boolean }) {
         meter: meter.current!,
         images: { dashboard, posters, portrait },
         still,
+        speech: SPEECH[langOf(location.pathname)],
         onPick: (id) => (first = id),
         onTool: (name) => {
           setTool((before) => ({ name, count: (before?.count ?? 0) + 1 }));
           first = "tools";
         },
         onProject: async (slug) => {
-          const page = `/projects/${slug}`;
+          const page = inLang(`/projects/${slug}`, langOf(location.pathname));
           router.prefetch(page);
           if (!still) await cover(projectBySlug(slug)!.color);
           if (!visible.current) return uncover();
@@ -176,8 +183,10 @@ export default function Story({ shown }: { shown: boolean }) {
   useLayoutEffect(() => deck.background(!shown), [shown]);
 
   useLayoutEffect(() => {
-    if (path !== "/") project.current = projectBySlug(path.split("/")[2]);
+    if (!isHome(path)) project.current = projectBySlug(inLang(path, "en").split("/")[2]);
   }, [path]);
+
+  useLayoutEffect(() => engine.current?.speak(speech), [speech]);
 
   useLayoutEffect(() => {
     if (visible.current === shown) return;
@@ -232,13 +241,13 @@ export default function Story({ shown }: { shown: boolean }) {
           ref={loading}
           className={loader === "leaving" ? "loader is-leaving" : "loader"}
           role="status"
-          aria-label="Loading the 3D desk"
+          aria-label={t.story.loading}
           onTransitionEnd={(e) => {
             if (e.target === e.currentTarget) setLoader("off");
           }}
         >
-          {LANES.map((name, i) => (
-            <div key={name} style={{ "--c": STRIPES[i], "--i": i } as React.CSSProperties}>
+          {t.story.lanes.map((name, i) => (
+            <div key={i} style={{ "--c": STRIPES[i], "--i": i } as React.CSSProperties}>
               <span aria-hidden="true">{name}</span>
               <i aria-hidden="true">
                 <span>{name}</span>
@@ -253,38 +262,41 @@ export default function Story({ shown }: { shown: boolean }) {
 
       {loader !== "off" && (
         <section className={asking ? "ask" : "ask is-off"}>
-          <h2>Want some music with this?</h2>
+          <h2>{t.story.ask}</h2>
           <button onClick={() => answer(true)}>
             <Icon name="sound" pixel={3} />
-            Play the music
+            {t.story.yes}
           </button>
           <button onClick={() => answer(false)}>
             <Icon name="mute" pixel={3} />
-            Keep it quiet
+            {t.story.no}
           </button>
         </section>
       )}
 
       <header className={desktop || loader === "on" ? "story-bar is-off" : "story-bar"}>
-        <Link href="/projects">
+        <Link href={to("/projects")}>
           <Icon name="folder" />
-          Projects
+          {t.projects}
         </Link>
         <ContactMenu />
         <span />
+        <LangSwitch />
         <MusicToggle />
         <button onClick={() => engine.current?.toDesktop()}>
           <Icon name="desktop" />
           <b>
-            Open <span>the </span>desktop
+            <i>{t.openDesktop[0]}</i>
+            <span>{t.openDesktop[1]}</span>
+            {t.openDesktop[2]}
           </b>
         </button>
       </header>
 
       <div ref={words}>
-        {captions.map((c) => (
+        {captionsIn(speech).map((c) => (
           <section
-            key={c.title}
+            key={c.from}
             className={`caption ${c.width ?? ""}`}
             data-from={c.from}
             data-to={c.to}
@@ -302,7 +314,7 @@ export default function Story({ shown }: { shown: boolean }) {
       </div>
       <div ref={meter} className="meter" aria-hidden="true">
         <b>0.0</b>
-        <span>Days</span>
+        <span>{t.story.meter.days}</span>
       </div>
       {room !== "failed" && <div ref={track} style={{ height: `${TRACK * 100}vh` }} />}
 

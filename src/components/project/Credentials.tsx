@@ -1,12 +1,15 @@
-import { certificates, publication } from "@/lib/data";
+import { CERTIFICATES_URL } from "@/lib/data";
+import type { Lang } from "@/lib/lang";
+import { SPEECH } from "@/lib/speech";
 import "./credentials.css";
 
 /** The article I co-wrote and the certificates that fit my work. */
-export default function Credentials() {
+export default function Credentials({ lang }: { lang: Lang }) {
+  const { t, publication, certificates } = SPEECH[lang];
   return (
     <div className="credentials">
       <section>
-        <h3>Published paper</h3>
+        <h3>{t.paper}</h3>
         <p>
           <a href={publication.href} target="_blank" lang="id">
             {publication.title}
@@ -16,7 +19,7 @@ export default function Credentials() {
         <p>{publication.journal}</p>
       </section>
       <section>
-        <h3>Certificates</h3>
+        <h3>{t.certificates}</h3>
         <ul>
           {certificates.map((c) => (
             <li key={c.name}>
@@ -27,6 +30,11 @@ export default function Credentials() {
             </li>
           ))}
         </ul>
+        <p className="credentials-all">
+          <a href={CERTIFICATES_URL} target="_blank">
+            {t.allCertificates}
+          </a>
+        </p>
       </section>
     </div>
   );

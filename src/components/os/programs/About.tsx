@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import Icon from "@/components/Icon";
 import Credentials from "@/components/project/Credentials";
-import { experience, person } from "@/lib/data";
 import { dither, portraitCrop } from "@/lib/pixels";
+import { useSpeech } from "@/lib/use-speech";
 
 export default function About({ onMusic }: { onMusic: () => void }) {
+  const { t, lang, person, experience } = useSpeech();
   const dots = useRef<HTMLCanvasElement>(null);
   const real = useRef<HTMLCanvasElement>(null);
   const [photo, setPhoto] = useState(false);
@@ -29,7 +30,7 @@ export default function About({ onMusic }: { onMusic: () => void }) {
         <div
           className={photo ? "portrait is-photo" : "portrait"}
           role="img"
-          aria-label={`Portrait of ${person.name}`}
+          aria-label={t.os.portrait(person.name)}
         >
           <canvas ref={dots} width="178" height="210" />
           <canvas ref={real} width="534" height="630" />
@@ -37,26 +38,26 @@ export default function About({ onMusic }: { onMusic: () => void }) {
         <div className="actions">
           <button className="quiet" onClick={() => setPhoto(!photo)}>
             <Icon name={photo ? "pixels" : "photo"} />
-            {photo ? "Back to pixels" : "Show the photo"}
+            {photo ? t.os.toPixels : t.os.toPhoto}
           </button>
         </div>
       </div>
       <div>
-        <h3>Hi, I&apos;m Aiko</h3>
+        <h3>{t.hello}</h3>
         <p>{person.intro}</p>
-        <p>Outside work, I love EDM and DJ music.</p>
+        <p>{t.outsideWork}</p>
         <div className="actions">
           <a href={person.linkedin} target="_blank">
             <Icon name="linkedin" />
-            Message me on LinkedIn
+            {t.linkedIn}
           </a>
           <a href={`mailto:${person.email}`}>
             <Icon name="mail" />
-            Email me
+            {t.emailMe}
           </a>
           <button className="quiet" onClick={onMusic}>
             <Icon name="record" />
-            Open Music
+            {t.os.openMusic}
           </button>
         </div>
         <ul className="experience">
@@ -75,7 +76,7 @@ export default function About({ onMusic }: { onMusic: () => void }) {
             </li>
           ))}
         </ul>
-        <Credentials />
+        <Credentials lang={lang} />
       </div>
     </div>
   );

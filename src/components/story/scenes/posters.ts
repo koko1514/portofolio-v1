@@ -2,10 +2,10 @@ import * as THREE from "three";
 import { PIXEL } from "@/lib/fonts";
 import { ease, lerp, seg, smooth } from "@/lib/math";
 import { makeCanvas } from "@/lib/pixels";
+import type { Speech } from "@/lib/speech";
 
 // Scene four: ten made-up titles from the app's own screenshots, three copies each while they fly.
-const COUNTRIES = ["Korea", "Japan", "China", "Indonesia", "Western"];
-/** Which country each of the ten titles comes from. */
+/** Which country each of the ten titles comes from, in the order of `countries` in text.ts. */
 const FROM = [0, 0, 0, 1, 2, 2, 3, 4, 4, 4];
 /** The title that stops at 42:10. */
 const HERO = 7;
@@ -14,7 +14,7 @@ const place = FROM.map((c, i) => FROM.slice(0, i).filter((x) => x === c).length)
 /** How much of the hero has been watched, 0 to 1. */
 export const watched = (w: number) => 1 - (1 - seg(w, 9.15, 9.7)) ** 2;
 
-export function createPosters(image: HTMLImageElement) {
+export function createPosters(image: HTMLImageElement, speech: Speech) {
   const group = new THREE.Group();
   const atlas = new THREE.Texture(image);
   atlas.colorSpace = THREE.SRGBColorSpace;
@@ -32,14 +32,8 @@ export function createPosters(image: HTMLImageElement) {
     return { mesh, material, title, country: FROM[title], nth: place[title], copy: i >= 10 };
   });
 
-  const tags = COUNTRIES.map((name) => {
+  const signs = speech.t.story.countries.map(() => {
     const { canvas, ctx } = makeCanvas(192, 56);
-    ctx.fillStyle = "#f2a541";
-    ctx.fillRect(0, 0, 192, 56);
-    ctx.fillStyle = "#1b1440";
-    ctx.font = `56px ${PIXEL}`;
-    ctx.textAlign = "center";
-    ctx.fillText(name, 96, 45);
     const map = new THREE.CanvasTexture(canvas);
     map.colorSpace = THREE.SRGBColorSpace;
     const tag = new THREE.Mesh(
@@ -47,8 +41,21 @@ export function createPosters(image: HTMLImageElement) {
       new THREE.MeshBasicMaterial({ map }),
     );
     group.add(tag);
-    return tag;
+    return { tag, ctx, map };
   });
+  const tags = signs.map((s) => s.tag);
+  function speak({ t }: Speech) {
+    signs.forEach(({ ctx, map }, i) => {
+      ctx.fillStyle = "#f2a541";
+      ctx.fillRect(0, 0, 192, 56);
+      ctx.fillStyle = "#1b1440";
+      ctx.font = `56px ${PIXEL}`;
+      ctx.textAlign = "center";
+      ctx.fillText(t.story.countries[i], 96, 45);
+      map.needsUpdate = true;
+    });
+  }
+  speak(speech);
 
   const track = new THREE.Mesh(
     new THREE.BoxGeometry(1, 0.34, 0.1),
@@ -66,6 +73,8 @@ export function createPosters(image: HTMLImageElement) {
 
   return {
     group,
+    /** Writes the names of the countries, in another language. */
+    speak,
     update(w: number, t: number, tall: boolean) {
       const rise = smooth(seg(w, 6.25, 7.1));
       const focus = ease(seg(w, 8.75, 9.25));

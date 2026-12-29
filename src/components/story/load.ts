@@ -1,12 +1,6 @@
 import { DISPLAY, PIXEL } from "@/lib/fonts";
 
-/** What the stripes say while the 3D engine, fonts, posters and portrait arrive, in that order. */
-export const LANES = [
-  "Sergius Aiko Wicaksono",
-  "Odoo Developer",
-  "Information Systems",
-  "Based in Bandung",
-];
+// the stripes stand for the 3D engine, fonts, posters and portrait, in that order
 const SPEED = [0.8, 1, 0.68, 0.58]; // lanes per second at most, so a cached page still shows the stripes run
 
 const PICK_UP = 0.6; // seconds the stripes take to reach full speed

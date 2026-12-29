@@ -2,8 +2,9 @@
 
 import { useLayoutEffect, useRef, type RefObject } from "react";
 import { clamp } from "@/lib/math";
+import { useSpeech } from "@/lib/use-speech";
 import { playGhosts } from "./ghosts";
-import type { Program } from "./registry";
+import { nameOf, type Program } from "./registry";
 
 const BAR = 46;
 const isPhone = () => innerWidth <= 760;
@@ -33,6 +34,8 @@ export default function Window({
   onClose,
   children,
 }: Props) {
+  const { t } = useSpeech();
+  const name = nameOf(program, t);
   const win = useRef<HTMLElement>(null);
   const spot = useRef({ x: 0, y: 0 });
   const grip = useRef<{ x: number; y: number } | null>(null);
@@ -104,9 +107,9 @@ export default function Window({
           grip.current = null;
         }}
       >
-        <h2 id={`win-${program.id}`}>{program.label}</h2>
+        <h2 id={`win-${program.id}`}>{name}</h2>
         <i />
-        <button className="win-close" aria-label={`Close ${program.label}`} onClick={onClose}>
+        <button className="win-close" aria-label={t.os.close(name)} onClick={onClose}>
           <svg viewBox="0 0 8 8" fill="currentColor" shapeRendering="crispEdges" aria-hidden="true">
             <path d="M0 0h2v1h1v1h2V1h1V0h2v2H7v1H6v2h1v1h1v2H6V7H5V6H3v1H2v1H0V6h1V5h1V3H1V2H0z" />
           </svg>

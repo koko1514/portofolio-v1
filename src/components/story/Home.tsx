@@ -2,7 +2,8 @@
 
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { isHome, langOf } from "@/lib/lang";
 
 const Story = dynamic(() => import("./Story"));
 
@@ -11,8 +12,11 @@ const Story = dynamic(() => import("./Story"));
  * the browser's Back button then returns to the same spot, without the loading screen.
  */
 export default function Home() {
-  const shown = usePathname() === "/";
+  const path = usePathname();
+  const lang = langOf(path);
+  const shown = isHome(path);
   const [visited, setVisited] = useState(shown);
   if (shown && !visited) setVisited(true);
+  useEffect(() => void (document.documentElement.lang = lang), [lang]);
   return visited ? <Story shown={shown} /> : null;
 }

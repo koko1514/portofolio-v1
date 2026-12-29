@@ -3,8 +3,10 @@
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import { deck } from "@/lib/deck";
 import { PALETTE } from "@/lib/palette";
+import { useSpeech } from "@/lib/use-speech";
 import ContactMenu from "../ContactMenu";
 import PixelIcon from "../Icon";
+import LangSwitch from "../LangSwitch";
 import MusicToggle from "../MusicToggle";
 import { playGhosts } from "./ghosts";
 import About from "./programs/About";
@@ -14,7 +16,7 @@ import LeadTime from "./programs/LeadTime";
 import Music from "./programs/Music";
 import Projects from "./programs/Projects";
 import Tools from "./programs/Tools";
-import { programs, type Program, type ProgramId } from "./registry";
+import { nameOf, programs, type Program, type ProgramId } from "./registry";
 import Wallpaper from "./Wallpaper";
 import Window from "./Window";
 import "./desktop.css";
@@ -33,6 +35,7 @@ type Props = {
 };
 
 export default function Desktop({ active, soft, tool, onLeave, ref }: Props) {
+  const { t } = useSpeech();
   // windows on the desktop, the last one is on top
   const [stack, setStack] = useState<ProgramId[]>([]);
   /** Windows inside their icons. They keep their place and what was going on in them. */
@@ -124,23 +127,24 @@ export default function Desktop({ active, soft, tool, onLeave, ref }: Props) {
             >
               <path d="M3 0h2v1h1v1h1v1h1v1H0V3h1V2h1V1h1zM0 6h8v2H0z" />
             </svg>
-            {soft ? "Back to the story" : "Back to the desk"}
+            {soft ? t.os.toStory : t.os.toDesk}
           </button>
         ) : (
           <strong>AikoOS</strong>
         )}
         <span />
         {stack.length + away.length > 1 && (
-          <button className="close-all" aria-label="Close all windows" onClick={closeEach}>
+          <button className="close-all" aria-label={t.os.closeAllWindows} onClick={closeEach}>
             <PixelIcon name="windows" />
-            <span>Close all</span>
+            <span>{t.os.closeAll}</span>
           </button>
         )}
+        <LangSwitch />
         <MusicToggle />
         <ContactMenu />
       </div>
 
-      <nav className="os-icons" aria-label="Programs" ref={icons}>
+      <nav className="os-icons" aria-label={t.os.programs} ref={icons}>
         {programs.map((p) => (
           <Icon
             key={p.id}
@@ -180,6 +184,7 @@ type IconProps = { program: Program; open: boolean; away: boolean; onPress: () =
 
 /** Opens a window and takes it back in. Projects are real links, so they also work in a new tab, for search engines and without JavaScript. */
 function Icon({ program, open, away, onPress }: IconProps) {
+  const { t, to } = useSpeech();
   const picture = (
     <>
       <svg viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden="true">
@@ -187,7 +192,7 @@ function Icon({ program, open, away, onPress }: IconProps) {
           <rect key={i} fill={PALETTE[colour]} x={x} y={y} width={width} height={height} />
         ))}
       </svg>
-      <span>{program.label}</span>
+      <span>{nameOf(program, t)}</span>
     </>
   );
   const shared = {
@@ -208,7 +213,7 @@ function Icon({ program, open, away, onPress }: IconProps) {
   return (
     <a
       {...shared}
-      href={program.href}
+      href={to(program.href)}
       onClick={(e) => {
         if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
         e.preventDefault();

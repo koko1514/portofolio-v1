@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { COACHBUILDING_DEMO_URL, DAFTAR_TONTON_URL, DASHBOARD_URL, person } from "@/lib/data";
+import { COACHBUILDING_DEMO_URL, DAFTAR_TONTON_URL, DASHBOARD_URL } from "@/lib/data";
+import type { Speech } from "@/lib/speech";
 import Icon from "../Icon";
 import SoundButton from "./SoundButton";
 import { TOOLS } from "./timeline";
@@ -14,80 +15,71 @@ type Caption = {
   body?: React.ReactNode;
 };
 
-export const captions: Caption[] = [
-  { from: -5.85, to: -4.65, title: "A truck leaves the factory without a body." },
-  { from: -4.45, to: -3.05, title: "Five modules. One system to build it." },
+export const captionsIn = ({ t, person, to }: Speech): Caption[] => [
+  { from: -5.85, to: -4.65, title: t.story.truck },
+  { from: -4.45, to: -3.05, title: t.story.modules },
   {
     from: -2.7,
     to: -0.95,
     width: "slim",
-    title: "An ERP for a truck body manufacturer.",
+    title: t.story.erp,
     body: (
       <>
-        <p>
-          A four-semester group project at ITHB. I built the web application and its connection to
-          Odoo.
-        </p>
-        <Link href="/projects/coachbuilding">
+        <p>{t.story.erpBody}</p>
+        <Link href={to("/projects/coachbuilding")}>
           <Icon name="page" />
-          Read the project
+          {t.readProject}
         </Link>
         <a href={COACHBUILDING_DEMO_URL} target="_blank">
           <Icon name="desktop" />
-          Live demo
+          {t.liveDemo}
         </a>
       </>
     ),
   },
-  { from: 0.15, to: 1.25, title: "An order comes in. Then it waits." },
+  { from: 0.15, to: 1.25, title: t.story.order },
   {
     from: 1.45,
     to: 2.9,
-    title: "96.8% of the wait came before anyone confirmed the order.",
-    body: <p>Measured on the time before production starts.</p>,
+    title: t.story.wait,
+    body: <p>{t.story.waitBody}</p>,
   },
-  { from: 3.3, to: 4.35, title: "What if every order were confirmed within three days?" },
+  { from: 3.3, to: 4.35, title: t.story.whatIf },
   {
     from: 4.95,
     to: 6.05,
-    title: "The simulation cuts it to 7.1 days.",
+    title: t.story.cut,
     body: (
       <>
-        <p>
-          My Business Analytics final project, on 1,295 anonymised sales orders from a textile
-          manufacturer.
-        </p>
-        <Link href="/projects/lead-time">
+        <p>{t.story.cutBody}</p>
+        <Link href={to("/projects/lead-time")}>
           <Icon name="page" />
-          Read the project
+          {t.readProject}
         </Link>
         <a href={DASHBOARD_URL} target="_blank">
           <Icon name="chart" />
-          Open the dashboard
+          {t.openDashboard}
         </a>
       </>
     ),
   },
-  { from: 6.7, to: 7.65, width: "slim", title: "So many titles. Where did I stop?" },
-  { from: 7.85, to: 8.85, width: "thin", title: "First, sort them by country." },
+  { from: 6.7, to: 7.65, width: "slim", title: t.story.titles },
+  { from: 7.85, to: 8.85, width: "thin", title: t.story.sort },
   {
     from: 9.1,
     to: 10.45,
     width: "slim",
-    title: "Then remember the exact minute.",
+    title: t.story.minute,
     body: (
       <>
-        <p>
-          Daftar Tonton is a Windows app. I defined the problem, chose the features, and directed
-          the development, with Claude as an AI coding assistant.
-        </p>
-        <Link href="/projects/daftar-tonton">
+        <p>{t.story.minuteBody}</p>
+        <Link href={to("/projects/daftar-tonton")}>
           <Icon name="page" />
-          Read the project
+          {t.readProject}
         </Link>
         <a href={DAFTAR_TONTON_URL} target="_blank">
           <Icon name="github" />
-          See it on GitHub
+          {t.onGitHub}
         </a>
       </>
     ),
@@ -95,24 +87,24 @@ export const captions: Caption[] = [
   {
     from: 11,
     to: 12.25,
-    title: "Outside work, I love EDM and DJ music.",
-    body: <SoundButton off="Turn the sound on" on="Pause the sound" />,
+    title: t.outsideWork,
+    body: <SoundButton off={t.story.soundOn} on={t.story.soundOff} />,
   },
   {
     from: 13.85,
     to: 15.45,
     width: "slim",
-    title: "Hi, I'm Aiko.",
+    title: `${t.hello}.`,
     body: (
       <>
         <p>{person.intro}</p>
         <a href={person.linkedin} target="_blank">
           <Icon name="linkedin" />
-          Message me on LinkedIn
+          {t.linkedIn}
         </a>
         <a href={`mailto:${person.email}`}>
           <Icon name="mail" />
-          Email me
+          {t.emailMe}
         </a>
       </>
     ),
@@ -121,19 +113,19 @@ export const captions: Caption[] = [
     from: 16.4,
     to: 15.6 + TOOLS,
     width: "slim",
-    title: "This is my toolbox.",
-    body: <p>I use these at work and in my projects. Pick one to see where.</p>,
+    title: t.story.toolbox,
+    body: <p>{t.story.toolboxBody}</p>,
   },
   {
     from: 16.45 + TOOLS,
     to: 18.85 + TOOLS,
-    title: "And this is the whole library.",
+    title: t.story.library,
     body: (
       <>
-        <p>Every project has its own disk. Pick one to open it.</p>
-        <Link href="/projects">
+        <p>{t.story.libraryBody}</p>
+        <Link href={to("/projects")}>
           <Icon name="folder" />
-          See all projects
+          {t.story.allProjects}
         </Link>
       </>
     ),

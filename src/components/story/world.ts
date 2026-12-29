@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { ProjectSlug } from "@/lib/data";
+import type { Speech } from "@/lib/speech";
 import { lens, mixAir, placeCamera } from "./camera";
 import { createCloth } from "./scenes/cloth";
 import { createFlashlight, type Pointer } from "./scenes/flashlight";
@@ -39,6 +40,7 @@ export function createWorld(
   view: View,
   images: { dashboard: HTMLImageElement; posters: HTMLImageElement; portrait: HTMLImageElement },
   still: boolean,
+  speech: Speech,
 ) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(46, 1, 0.1, 160);
@@ -50,7 +52,7 @@ export function createWorld(
 
   const truck = createTruck(images.dashboard);
   const cloth = createCloth();
-  const posters = createPosters(images.posters);
+  const posters = createPosters(images.posters, speech);
   const record = createRecord();
   const portrait = createPortrait(images.portrait);
   const flashlight = createFlashlight(images.portrait);
@@ -101,6 +103,7 @@ export function createWorld(
     /** How far the colours split. Fast scrolling splits them more. */
     setSplit: (v: number) => void (uniforms.split.value = v),
     daysAt: cloth.daysAt,
+    speak: posters.speak,
 
     update(w: number, t: number) {
       const tall = isTall(view);

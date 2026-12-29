@@ -66,6 +66,9 @@ html:has(.story:not([hidden]))::-webkit-scrollbar {
   right: auto;
 }
 
+.story-bar i {
+  font-style: normal;
+}
 .story-bar b {
   font-weight: inherit;
   white-space: nowrap;
@@ -350,7 +353,14 @@ html:has(.story:not([hidden]))::-webkit-scrollbar {
 @media (max-width: 480px) {
   .story-bar > a svg,
   .story-bar summary svg,
-  .story-bar > button:last-child svg {
+  .story-bar > button:last-child svg,
+  .story-bar > button:last-child i {
     display: none;
+  }
+  .story-bar > button:last-child b {
+    display: inline-block;
+  }
+  .story-bar > button:last-child b::first-letter {
+    text-transform: uppercase;
   }
 }

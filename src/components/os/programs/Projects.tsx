@@ -1,11 +1,13 @@
 import Link from "next/link";
 import Icon from "@/components/Icon";
 import Cover from "@/components/project/Cover";
-import { projects, type Project } from "@/lib/data";
+import type { Project } from "@/lib/data";
+import { useSpeech } from "@/lib/use-speech";
 import { isProgram, type ProgramId } from "../registry";
 
 /** The folder with every project. The largest ones open in a window, the others on their own page. */
 export default function Projects({ onOpen }: { onOpen: (id: ProgramId) => void }) {
+  const { t, projects, to } = useSpeech();
   const picture = (p: Project) => (
     <>
       <Cover project={p} sizes="(max-width: 760px) 50vw, 220px" />
@@ -23,16 +25,16 @@ export default function Projects({ onOpen }: { onOpen: (id: ProgramId) => void }
               {isProgram(slug) ? (
                 <button onClick={() => onOpen(slug)}>{picture(p)}</button>
               ) : (
-                <Link href={`/projects/${slug}`}>{picture(p)}</Link>
+                <Link href={to(`/projects/${slug}`)}>{picture(p)}</Link>
               )}
             </li>
           );
         })}
       </ul>
       <div className="actions">
-        <Link href="/projects">
+        <Link href={to("/projects")}>
           <Icon name="folder" />
-          See them on one page
+          {t.os.onOnePage}
         </Link>
       </div>
     </>

@@ -1,18 +1,31 @@
 import type { Metadata } from "next";
 import { person, SITE_URL, type Project } from "./data";
+import { inLang, LANGS, type Lang } from "./lang";
 
-export const siteTitle = `${person.name} | Odoo Developer in Bandung`;
+/** The address of a page in every language, for search engines. English is for everyone else as well. */
+export const languages = (path: string) => ({
+  ...Object.fromEntries(LANGS.map((l) => [l, inLang(path, l)])),
+  "x-default": inLang(path, "en"),
+});
 
-/** The address and the sharing card of a page. Next.js replaces `openGraph` as a whole, so every page needs all of it. */
+/** The address and the sharing card of a page. `path` is the English one. Next.js replaces `openGraph` as a whole, so every page needs all of it. */
 export const pageMetadata = (
-  url: string,
+  lang: Lang,
+  path: string,
   title: string,
   description: string,
   type: "website" | "article" = "website",
 ): Metadata => ({
   description,
-  alternates: { canonical: url },
-  openGraph: { type, url, title, description, siteName: person.name, locale: "en_US" },
+  alternates: { canonical: inLang(path, lang), languages: languages(path) },
+  openGraph: {
+    type,
+    url: inLang(path, lang),
+    title,
+    description,
+    siteName: person.name,
+    locale: lang === "en" ? "en_US" : "id_ID",
+  },
 });
 
 const ME = `${SITE_URL}/#person`;
@@ -27,7 +40,7 @@ export const siteData = {
       url: SITE_URL,
       name: person.name,
       alternateName: person.shortName,
-      inLanguage: "en",
+      inLanguage: LANGS,
       publisher: { "@id": ME },
     },
     {
@@ -47,8 +60,9 @@ export const siteData = {
   ],
 };
 
-export const projectData = (project: Project) => {
-  const url = `${SITE_URL}/projects/${project.slug}`;
+export const projectData = (project: Project, lang: Lang, listName: string) => {
+  const list = SITE_URL + inLang("/projects", lang);
+  const url = `${list}/${project.slug}`;
   return {
     "@context": "https://schema.org",
     "@graph": [
@@ -57,13 +71,14 @@ export const projectData = (project: Project) => {
         name: project.name,
         description: project.lede,
         url,
+        inLanguage: lang,
         ...(project.cover && { image: SITE_URL + project.cover.src }),
         contributor: { "@id": ME },
       },
       {
         "@type": "BreadcrumbList",
         itemListElement: [
-          { "@type": "ListItem", position: 1, name: "Projects", item: `${SITE_URL}/projects` },
+          { "@type": "ListItem", position: 1, name: listName, item: list },
           { "@type": "ListItem", position: 2, name: project.name, item: url },
         ],
       },
