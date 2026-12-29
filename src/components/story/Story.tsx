@@ -45,6 +45,8 @@ export default function Story({ shown }: { shown: boolean }) {
   const visible = useRef(shown);
   /** Lets the story begin, once the visitor has said yes or no to music. */
   const answered = useRef<() => void>(null);
+  /** The answer can come before the page is ready to listen for it. */
+  const replied = useRef(false);
 
   const [loader, setLoader] = useState<"on" | "leaving" | "off">("on");
   const [asking, setAsking] = useState(true);
@@ -58,6 +60,7 @@ export default function Story({ shown }: { shown: boolean }) {
   function answer(music: boolean) {
     if (!asking) return; // a double click would switch it off again
     setAsking(false);
+    replied.current = true;
     answered.current?.();
     if (music) void deck.toggle();
   }
@@ -76,7 +79,10 @@ export default function Story({ shown }: { shown: boolean }) {
     let first: ProgramId | undefined;
 
     async function load() {
-      const answer = new Promise<void>((resolve) => (answered.current = resolve));
+      const answer = new Promise<void>((resolve) => {
+        answered.current = resolve;
+        if (replied.current) resolve();
+      });
       const progress = createProgress(loading.current!, signal);
       const [{ createEngine }, dashboard, posters, portrait] = await Promise.all([
         import("./engine").then((m) => (progress.set(0, 0.8), m)),
