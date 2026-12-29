@@ -10,6 +10,8 @@ const LENGTH = BEAT * 4 * BARS;
 const TURN = 3.49; // radians the record turns per second
 const BRAKE = 1.5; // seconds a turntable needs to stop
 const START = 0.45; // and to get back to speed
+const LOUD = 0.6;
+const QUIET = 0.15; // behind a page that is for reading
 const CHORDS = [
   [53, 56, 60, 63],
   [49, 53, 56, 60],
@@ -181,6 +183,7 @@ class Deck {
 
   private graph: Graph | null = null;
   private busy = false;
+  private behind = true;
   private cancelled = false;
   private position = 0;
   private rate = 0;
@@ -213,11 +216,11 @@ class Deck {
     analyser.fftSize = 512;
     analyser.smoothingTimeConstant = 0.72;
     const out = ctx.createGain();
-    out.gain.value = 0.6;
+    out.gain.value = this.behind ? QUIET : LOUD;
     const limiter = ctx.createDynamicsCompressor();
     const lowpass = ctx.createBiquadFilter();
     lowpass.type = "lowpass";
-    lowpass.frequency.value = 18000;
+    lowpass.frequency.value = this.behind ? 2600 : 18000;
     const faders: [GainNode, GainNode] = [ctx.createGain(), ctx.createGain()];
     const platter = ctx.createGain(); // only the record, not the pads
     for (const f of faders) f.connect(platter);
@@ -252,7 +255,19 @@ class Deck {
     }
   };
 
-  /** Silence when the visitor leaves the page that has the pause button, even while the music is still being made. */
+  /** Soft and a little muffled while the visitor reads a project, and back to full in the story and AikoOS. */
+  background(on: boolean) {
+    if (on === this.behind) return;
+    this.behind = on;
+    if (!this.graph) return;
+    const { ctx, out, lowpass } = this.graph;
+    // also while paused, so the next play has the right sound
+    out.gain.setTargetAtTime(on ? QUIET : LOUD, ctx.currentTime, 0.25);
+    lowpass.frequency.setTargetAtTime(on ? 2600 : 18000, ctx.currentTime, 0.25);
+    this.setMix(this.mix); // the story may have faded the drums
+  }
+
+  /** Silence, even while the music is still being made. */
   stop() {
     this.cancelled = this.busy;
     if (this.playing) void this.toggle();

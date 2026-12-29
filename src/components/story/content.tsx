@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { DAFTAR_TONTON_URL, DASHBOARD_URL, person } from "@/lib/data";
+import { COACHBUILDING_DEMO_URL, DAFTAR_TONTON_URL, DASHBOARD_URL, person } from "@/lib/data";
 import Icon from "../Icon";
 import SoundButton from "./SoundButton";
+import { TOOLS } from "./timeline";
 
 type Caption = {
   /** Screens inside the computer between which the words are on show. */
@@ -14,6 +15,30 @@ type Caption = {
 };
 
 export const captions: Caption[] = [
+  { from: -5.85, to: -4.65, title: "A truck leaves the factory without a body." },
+  { from: -4.45, to: -3.05, title: "Five modules. One system to build it." },
+  {
+    from: -2.7,
+    to: -0.95,
+    width: "slim",
+    title: "An ERP for a truck body manufacturer.",
+    body: (
+      <>
+        <p>
+          A four-semester group project at ITHB. I built the web application and its connection to
+          Odoo.
+        </p>
+        <Link href="/projects/coachbuilding">
+          <Icon name="page" />
+          Read the project
+        </Link>
+        <a href={COACHBUILDING_DEMO_URL} target="_blank">
+          <Icon name="desktop" />
+          Live demo
+        </a>
+      </>
+    ),
+  },
   { from: 0.15, to: 1.25, title: "An order comes in. Then it waits." },
   {
     from: 1.45,
@@ -89,6 +114,27 @@ export const captions: Caption[] = [
           <Icon name="mail" />
           Email me
         </a>
+      </>
+    ),
+  },
+  {
+    from: 16.4,
+    to: 15.6 + TOOLS,
+    width: "slim",
+    title: "This is my toolbox.",
+    body: <p>I use these at work and in my projects. Pick one to see where.</p>,
+  },
+  {
+    from: 16.45 + TOOLS,
+    to: 18.85 + TOOLS,
+    title: "And this is the whole library.",
+    body: (
+      <>
+        <p>Every project has its own disk. Pick one to open it.</p>
+        <Link href="/projects">
+          <Icon name="folder" />
+          See all projects
+        </Link>
       </>
     ),
   },

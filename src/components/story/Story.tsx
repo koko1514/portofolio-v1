@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { person } from "@/lib/data";
+import { person, projectBySlug } from "@/lib/data";
 import { deck } from "@/lib/deck";
 import { STRIPES } from "@/lib/palette";
+import { setFromShelf } from "@/lib/way-back";
 import Desktop, { type DesktopHandle } from "../os/Desktop";
 import ContactMenu from "../ContactMenu";
 import Icon from "../Icon";
@@ -12,6 +14,7 @@ import MusicToggle from "../MusicToggle";
 import { isProgram, type ProgramId } from "../os/registry";
 import { captions } from "./content";
 import type { Engine } from "./engine";
+import { cover, reveal, shrink, uncover } from "./passage";
 import { createProgress, LANES, loadFonts, loadImage } from "./load";
 import { TRACK } from "./timeline";
 import "./story.css";
@@ -22,8 +25,14 @@ function remember(desktop: boolean) {
   if (location.pathname + location.hash !== url) history.replaceState(null, "", url);
 }
 
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
 /** `shown` is false while another page of the site is open. The story then waits, so coming back needs no loading. */
 export default function Story({ shown }: { shown: boolean }) {
+  const router = useRouter();
+  const path = usePathname();
+  /** The project page the visitor was on last. */
+  const project = useRef<ReturnType<typeof projectBySlug>>(undefined);
   const canvas = useRef<HTMLCanvasElement>(null);
   const track = useRef<HTMLDivElement>(null);
   const words = useRef<HTMLDivElement>(null);
@@ -34,7 +43,6 @@ export default function Story({ shown }: { shown: boolean }) {
   /** The visitor is in AikoOS, whether or not the 3D desk is there yet. */
   const inside = useRef(false);
   const visible = useRef(shown);
-  const music = useRef(false);
   /** Lets the story begin, once the visitor has said yes or no to music. */
   const answered = useRef<() => void>(null);
 
@@ -42,10 +50,13 @@ export default function Story({ shown }: { shown: boolean }) {
   const [asking, setAsking] = useState(true);
   const [desktop, setDesktop] = useState(false);
   const [soft, setSoft] = useState(false);
+  /** The tool that was picked in the story, and how many were picked so far. */
+  const [tool, setTool] = useState<{ name: string; count: number }>();
   const [room, setRoom] = useState<"loading" | "ready" | "failed">("loading");
 
   // browsers only allow sound after a click, so the answer is also what starts the music
   function answer(music: boolean) {
+    if (!asking) return; // a double click would switch it off again
     setAsking(false);
     answered.current?.();
     if (music) void deck.toggle();
@@ -61,14 +72,15 @@ export default function Story({ shown }: { shown: boolean }) {
   useEffect(() => {
     const abort = new AbortController();
     const { signal } = abort;
-    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const still = calm();
     let first: ProgramId | undefined;
 
     async function load() {
       const answer = new Promise<void>((resolve) => (answered.current = resolve));
       const progress = createProgress(loading.current!, signal);
-      const [{ createEngine }, posters, portrait] = await Promise.all([
+      const [{ createEngine }, dashboard, posters, portrait] = await Promise.all([
         import("./engine").then((m) => (progress.set(0, 0.8), m)),
+        loadImage("/img/erp-truck-wall.webp", signal, () => {}),
         loadImage("/img/posters.webp", signal, (v) => progress.set(2, v)),
         loadImage("/img/portrait.webp", signal, (v) => progress.set(3, v)),
         loadFonts((v) => progress.set(1, v)),
@@ -81,9 +93,22 @@ export default function Story({ shown }: { shown: boolean }) {
         track: track.current!,
         captions: words.current!,
         meter: meter.current!,
-        images: { posters, portrait },
+        images: { dashboard, posters, portrait },
         still,
         onPick: (id) => (first = id),
+        onTool: (name) => {
+          setTool((before) => ({ name, count: (before?.count ?? 0) + 1 }));
+          first = "tools";
+        },
+        onProject: async (slug) => {
+          const page = `/projects/${slug}`;
+          router.prefetch(page);
+          if (!still) await cover(projectBySlug(slug)!.color);
+          if (!visible.current) return uncover();
+          router.push(page);
+          // the page never came: the disk goes back
+          setTimeout(() => visible.current && engine.current?.giveUp(slug), 8000);
+        },
         onDesktop: (open, fade) => {
           setSoft(fade);
           if (open) {
@@ -140,28 +165,43 @@ export default function Story({ shown }: { shown: boolean }) {
       history.scrollRestoration = "auto";
       deck.stop();
     };
-  }, []);
+  }, [router]);
+
+  useLayoutEffect(() => deck.background(!shown), [shown]);
+
+  useLayoutEffect(() => {
+    if (path !== "/") project.current = projectBySlug(path.split("/")[2]);
+  }, [path]);
 
   useLayoutEffect(() => {
     if (visible.current === shown) return;
     visible.current = shown;
     if (!shown) {
       history.scrollRestoration = "auto";
+      setFromShelf(!!engine.current?.atShelf());
       engine.current?.show(false);
-      // the other pages have no pause button
-      music.current = deck.status() !== "off";
-      deck.stop();
+      reveal();
       return;
     }
     history.scrollRestoration = "manual";
     setLoader((now) => (now === "leaving" ? "off" : now)); // its fade stops when the page is hidden
-    const toDesktop = location.hash === "#desktop";
-    engine.current?.show(true, toDesktop);
+    const hash = location.hash.slice(1);
+    const first = isProgram(hash) ? hash : undefined;
+    const toDesktop = hash === "desktop" || !!first;
+    const made = engine.current;
+    const seen = project.current;
+    if (seen && !toDesktop && made?.atShelf() && !calm()) {
+      made.putBack(seen.slug);
+      shrink(seen.color);
+    }
+    made?.show(true, toDesktop);
     if (toDesktop && !inside.current) {
       setLoader("off");
-      enterDesktop();
+      enterDesktop(first);
+    } else if (first) {
+      desk.current?.open(first);
+      remember(true);
     }
-    if (music.current && deck.status() === "off") void deck.toggle();
   }, [shown]);
 
   function leaveDesktop() {
@@ -264,6 +304,7 @@ export default function Story({ shown }: { shown: boolean }) {
         ref={desk}
         active={desktop && shown}
         soft={soft}
+        tool={tool}
         onLeave={room === "ready" ? leaveDesktop : undefined}
       />
       <noscript>

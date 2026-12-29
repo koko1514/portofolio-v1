@@ -2,7 +2,7 @@ import { projects } from "@/lib/data";
 import type { Ink } from "@/lib/palette";
 
 export type ProgramId =
-  "lead-time" | "daftar-tonton" | "about" | "music" | "coachbuilding" | "projects";
+  "lead-time" | "daftar-tonton" | "about" | "music" | "coachbuilding" | "projects" | "tools";
 
 /** One block of an icon: colour, x, y, width, height, on a 16 by 16 grid. */
 type Block = [Ink, number, number, number, number];
@@ -32,9 +32,10 @@ export const programs: Program[] = [
       ["orange", 1, 7, 14, 7], ["red", 1, 12, 14, 2], ["cream", 6, 9, 4, 2],
     ],
   },
-  project("lead-time", 800, [
-    ["ink", 1, 1, 14, 14], ["cream", 2, 2, 12, 2], ["cream", 2, 12, 12, 2],
-    ["orange", 4, 4, 8, 8], ["red", 4, 6, 8, 1], ["red", 4, 9, 8, 1],
+  project("coachbuilding", 640, [
+    ["ink", 0, 3, 16, 10], ["teal", 1, 4, 14, 8], ["cream", 2, 5, 3, 3], ["cream", 6, 5, 3, 3],
+    ["cream", 11, 5, 3, 4], ["orange", 1, 10, 14, 1], ["ink", 2, 11, 4, 4], ["ink", 10, 11, 4, 4],
+    ["cream", 3, 12, 2, 2], ["cream", 11, 12, 2, 2],
   ]),
   project("daftar-tonton", 820, [
     ["ink", 5, 1, 1, 2], ["ink", 10, 1, 1, 2], ["ink", 6, 3, 1, 1], ["ink", 9, 3, 1, 1],
@@ -42,6 +43,17 @@ export const programs: Program[] = [
     ["cream", 6, 7, 1, 4], ["cream", 7, 8, 1, 2], ["cream", 12, 6, 1, 2], ["cream", 12, 9, 1, 1],
     ["ink", 3, 14, 2, 1], ["ink", 11, 14, 2, 1],
   ]),
+  project("lead-time", 800, [
+    ["ink", 1, 1, 14, 14], ["cream", 2, 2, 12, 2], ["cream", 2, 12, 12, 2],
+    ["orange", 4, 4, 8, 8], ["red", 4, 6, 8, 1], ["red", 4, 9, 8, 1],
+  ]),
+  {
+    id: "tools", label: "Tools", color: "#9fce72", width: 720,
+    icon: [
+      ["ink", 5, 1, 6, 4], ["cream", 6, 2, 4, 3], ["ink", 0, 4, 16, 11], ["red", 1, 5, 14, 4],
+      ["orange", 1, 10, 14, 4], ["ink", 6, 8, 4, 4], ["cream", 7, 9, 2, 2],
+    ],
+  },
   {
     id: "about", label: "About me", color: "#57b3a6", width: 740,
     icon: [
@@ -58,11 +70,6 @@ export const programs: Program[] = [
       ["pink", 6, 5, 4, 6], ["pink", 5, 6, 6, 4], ["cream", 7, 7, 2, 2],
     ],
   },
-  project("coachbuilding", 640, [
-    ["ink", 0, 3, 16, 10], ["teal", 1, 4, 14, 8], ["cream", 2, 5, 3, 3], ["cream", 6, 5, 3, 3],
-    ["cream", 11, 5, 3, 4], ["orange", 1, 10, 14, 1], ["ink", 2, 11, 4, 4], ["ink", 10, 11, 4, 4],
-    ["cream", 3, 12, 2, 2], ["cream", 11, 12, 2, 2],
-  ]),
 ];
 
 export const isProgram = (id: string): id is ProgramId => programs.some((p) => p.id === id);

@@ -2,18 +2,21 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { projects } from "@/lib/data";
+import { projectBySlug } from "@/lib/data";
 import { clamp } from "@/lib/math";
 import { createHiss, type Hiss } from "./hiss";
 import { startSnow, strength } from "./snow";
 import "./no-signal.css";
 
-// Where each project sits on the dial, from 0 to 100, and the picture it broadcasts.
+// Where the three largest projects sit on the dial, from 0 to 100, and the picture each one broadcasts.
 const CHANNELS = [
-  { at: 24, project: projects[0], picture: null },
-  { at: 52, project: projects[1], picture: "/img/sedang-ditonton.webp" },
-  { at: 80, project: projects[2], picture: "/img/coachbuilding.webp" },
-];
+  { at: 24, slug: "coachbuilding" },
+  { at: 52, slug: "daftar-tonton" },
+  { at: 80, slug: "lead-time" },
+].map(({ at, slug }) => {
+  const project = projectBySlug(slug)!;
+  return { at, project, picture: project.cover?.src ?? null };
+});
 const turn = (v: number) => `${v * 2.7 - 135}deg`;
 
 /** Pointer angle around the middle of the knob, in degrees. */

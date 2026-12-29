@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import JsonLd from "@/components/JsonLd";
 import Cloth from "@/components/project/Cloth";
 import Disk from "@/components/project/Disk";
 import ProjectBar from "@/components/project/ProjectBar";
 import Screenshots from "@/components/project/Screenshots";
-import { coachbuildingShot, projectBySlug, projects, type ProjectSlug } from "@/lib/data";
+import { projectBySlug, projects } from "@/lib/data";
 import { pageMetadata, projectData } from "@/lib/seo";
 import "./project.css";
 
@@ -23,24 +22,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-const visuals: Record<ProjectSlug, React.ReactNode> = {
-  "lead-time": <Cloth />,
-  "daftar-tonton": <Screenshots />,
-  coachbuilding: (
-    <Image
-      className="shot"
-      src={coachbuildingShot.src}
-      alt={coachbuildingShot.alt}
-      width={1755}
-      height={995}
-      sizes="(max-width: 1180px) 100vw, 1120px"
-      priority
-    />
-  ),
-};
-
 export default async function ProjectPage({ params }: Props) {
   const project = projectBySlug((await params).slug)!;
+  const { shots } = project;
   const next = projects[(projects.indexOf(project) + 1) % projects.length];
   return (
     <div className="project" style={{ "--c": project.color } as React.CSSProperties}>
@@ -61,7 +45,12 @@ export default async function ProjectPage({ params }: Props) {
           <Disk label={project.label} color={project.color} />
         </div>
 
-        <div className="project-visual">{visuals[project.slug]}</div>
+        {(shots || project.share) && (
+          <div className="project-visual">
+            {project.share && <Cloth />}
+            {shots && <Screenshots shots={shots} />}
+          </div>
+        )}
 
         <div className="project-body">
           <div>

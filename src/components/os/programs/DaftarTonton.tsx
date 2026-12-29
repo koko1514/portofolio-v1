@@ -1,12 +1,15 @@
 import Link from "next/link";
 import Icon from "@/components/Icon";
 import Screenshots from "@/components/project/Screenshots";
-import { DAFTAR_TONTON_URL } from "@/lib/data";
+import { DAFTAR_TONTON_URL, projectBySlug } from "@/lib/data";
 
 export default function DaftarTonton() {
   return (
     <div className="two">
-      <Screenshots sizes="(max-width: 760px) 100vw, 420px" />
+      <Screenshots
+        shots={projectBySlug("daftar-tonton")!.shots!}
+        sizes="(max-width: 760px) 100vw, 420px"
+      />
       <div>
         <h3>It remembers the minute you stopped</h3>
         <p>

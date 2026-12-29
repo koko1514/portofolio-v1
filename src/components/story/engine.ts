@@ -2,15 +2,33 @@ import * as THREE from "three";
 import { deck } from "@/lib/deck";
 import { createKeySound } from "@/lib/key-sound";
 import { clamp, lerp, seg, smooth, smoother } from "@/lib/math";
+import type { ProjectSlug } from "@/lib/data";
 import type { ProgramId } from "../os/registry";
 import { lens, pixelSize, widen } from "./camera";
 import { createCaptions, createMeter } from "./captions";
 import { createRoom, GLASS, seenGlass } from "./room";
 import { createLastScreen, createScreen } from "./screen";
-import { DIVE, DROP, END, IN, isSmall, isTall, OUT, TRACK, type View } from "./timeline";
+import {
+  CLOTH,
+  DIVE,
+  DROP,
+  END,
+  IN,
+  isSmall,
+  isTall,
+  OUT,
+  TOOLS,
+  TRACK,
+  TRUCK,
+  type View,
+} from "./timeline";
 import { createWorld } from "./world";
 
-export type Images = { posters: HTMLImageElement; portrait: HTMLImageElement };
+export type Images = {
+  dashboard: HTMLImageElement;
+  posters: HTMLImageElement;
+  portrait: HTMLImageElement;
+};
 
 type Options = {
   canvas: HTMLCanvasElement;
@@ -24,12 +42,18 @@ type Options = {
   onDesktop: (open: boolean, soft: boolean) => void;
   /** Someone picked a disk on the desk. */
   onPick: (id: ProgramId) => void;
+  /** Someone picked a disk on the shelf, and it is now in front of the camera. */
+  onProject: (slug: ProjectSlug) => void;
+  /** Someone picked a tool from the toolbox. */
+  onTool: (name: string) => void;
 };
 
 export type Engine = ReturnType<typeof createEngine>;
 
 const FOV = 32;
 const ZOOM = 1.5; // seconds from the desk straight into the screen
+const FLY = 0.65; // seconds a disk takes from the shelf to the camera, and back
+const HOLD = 0.3; // seconds the camera holds it, while the colour of the page shrinks into it
 const FADE = 900; // milliseconds, a little longer than the fade of .is-soft in desktop.css
 const HALF = Math.tan((FOV * Math.PI) / 360); // half the height the desk camera sees at distance 1
 const MELT = 0.7; // screens of scroll in which the glass and the world behind it melt together
@@ -66,7 +90,10 @@ export function createEngine(o: Options) {
   let desktop = false;
   let desktopSince = 0;
   let zoom: number | null = null; // from 0 to 1 while a button takes the camera into the screen, without any scrolling
+  let closing = false; // the same way back, out of the screen
+  let origin: number | null = null; // where AikoOS was opened from. null: by scrolling to the end
   let soft = false; // AikoOS fades in over the last picture of the story
+  let flight: { slug: ProjectSlug; at: number; out: boolean; wait: number } | null = null;
   let hovered: ProgramId | null = null;
   let under: number | null = null; // the key below the pointer
   let held: number | null = null; // the key that is pressed
@@ -108,13 +135,22 @@ export function createEngine(o: Options) {
     hovered = under = null;
     release();
     document.body.style.cursor = "";
-    if (!open) soft = false;
     o.onDesktop(open, soft);
+    if (!open) {
+      soft = false;
+      origin = null;
+    }
   }
 
   /** Straight to AikoOS: the camera falls into the screen it is looking at, or the scene it is in fades. */
   function toDesktop() {
-    if (zoom !== null || desktop) return;
+    if (desktop) return;
+    if (zoom !== null) {
+      if (closing) origin = u;
+      closing = false;
+      return;
+    }
+    origin = place < DIVE ? place : null;
     if (!still && atDesk() && u < DIVE) {
       zoom = 0;
       hovered = under = null;
@@ -127,6 +163,16 @@ export function createEngine(o: Options) {
       u = END + 0.2;
     }
     jump(END + 0.25);
+  }
+
+  /** Out of AikoOS: back to where it was opened, or from the end of the story all the way to its beginning. */
+  function toDesk() {
+    if (origin === null) return jump(0);
+    u = origin;
+    jump(origin);
+    if (still || soft || !atDesk()) return;
+    zoom = 1;
+    closing = true;
   }
 
   /** The story opens and closes the filter of the music, when the sound is on. */
@@ -154,9 +200,11 @@ export function createEngine(o: Options) {
     const { width, height } = view;
     world.update(w, t);
     // the pointer moves the camera only after the melt, and no longer before the next one
-    const loose = smooth(seg(w, MELT, 1.8)) * (1 - smooth(seg(w, OUT - IN - 1.8, OUT - IN - MELT)));
-    world.camera.position.x += sway.x * 1.6 * loose;
-    world.camera.position.y -= sway.y * 1.1 * loose;
+    const end = OUT - CLOTH;
+    const loose = smooth(seg(w + TRUCK, MELT, 1.8)) * (1 - smooth(seg(w, end - 1.8, end - MELT)));
+    const calm = flight ? 1 - flight.at : 1;
+    world.camera.position.x += sway.x * 1.6 * loose * calm;
+    world.camera.position.y -= sway.y * 1.1 * loose * calm;
     world.setSplit(0.004 + speed * 0.05 * loose);
     const pixel = pixelSize(w, width < 760);
     world.render(
@@ -170,7 +218,13 @@ export function createEngine(o: Options) {
     // a finger leaves the light on for a moment
     if (touch) pointer.lit = t * 1000 - touchedAt < 1600;
     const lit = world.light(w, still ? 0 : t, dt, pixel, pointer);
-    canvas.style.cursor = lit ? "none" : "";
+    const looks = !flight && pointer.lit && !touch;
+    const found =
+      looks &&
+      ((atShelf() && world.pick(pointer.x, pointer.y)) ||
+        (atToolbox() && world.pickTool(pointer.x, pointer.y)));
+    if (!found) world.unpick();
+    canvas.style.cursor = lit ? "none" : found ? "var(--cursor-press)" : "";
   }
 
   function drawDesk(w: number, t: number, introPull: number, flat: number) {
@@ -227,27 +281,57 @@ export function createEngine(o: Options) {
     renderer.render(room.scene, camera);
   }
 
+  /** Takes a disk off the shelf (`out`), or puts it back. */
+  function fly(slug: ProjectSlug, out: boolean) {
+    flight = { slug, out, at: out ? 0 : 1, wait: out ? 0 : HOLD };
+    world.unpick();
+    canvas.style.cursor = "";
+  }
+  function land() {
+    flight = null;
+    world.setFlight(null);
+    o.captions.style.opacity = "";
+  }
+  function moveDisk(dt: number) {
+    if (!flight) return;
+    if (flight.wait > 0) flight.wait -= dt;
+    else {
+      const before = flight.at;
+      flight.at = clamp(before + ((flight.out ? 1 : -1) * dt) / FLY);
+      if (flight.out && flight.at === 1 && before < 1) o.onProject(flight.slug);
+      if (!flight.out && flight.at === 0) return land();
+    }
+    world.setFlight(flight);
+    o.captions.style.opacity = String(1 - Math.min(1, flight.at * 2));
+  }
+
   function frame(now: number) {
     frameId = requestAnimationFrame(frame);
     const dt = clamp((now - last) / 1000, 0, 0.12);
     const t = now / 1000;
     last = now;
     deck.tick(now);
-    if (innerHeight === view.height) place = scrollY / unit; // or else size() is about to run
+    moveDisk(dt);
+    if (innerHeight === view.height && !flight) place = scrollY / unit; // or else size() is about to run
 
     intro += dt * (scrollY > 60 ? 2.2 : 1);
     if (scrollY > unit * 2) intro = 9;
     const flat = 1 - smooth(seg(intro, 0.25, 1.05));
     const introPull = 1 - smoother(seg(intro, 0.95, 2.9));
 
-    if (zoom === null) follow(dt, introPull);
-    else if (!flat) zoom = Math.min(1, zoom + dt / ZOOM);
-    if (zoom === 1) {
+    if (flight)
+      speed = 0; // the story waits until the disk is back
+    else if (zoom === null) follow(dt, introPull);
+    else if (!flat) zoom = clamp(zoom + ((closing ? -1 : 1) * dt) / ZOOM);
+    if (closing && zoom === 0) {
+      zoom = null;
+      closing = false;
+    } else if (!closing && zoom === 1) {
       zoom = null;
       u = END + 0.2;
       jump(END + 0.25);
     }
-    const w = Math.min(u - IN, OUT - IN);
+    const w = Math.min(u, OUT) - CLOTH;
     setDesktop(u > END - 0.25);
     tone(w, Math.max(introPull, smoother(zoom ?? 0)));
     if (soft && now - desktopSince < FADE) return; // the scene stays as it was below the fade
@@ -266,6 +350,10 @@ export function createEngine(o: Options) {
 
   /** The camera looks at the desk, before or after the story, so the keyboard can be used. */
   const atDesk = () => u < 2.05 || (u > OUT + 1.8 && u < DIVE + 0.3);
+  /** The shelf with every project fills the window. */
+  const atShelf = () => u > CLOTH + 16.5 + TOOLS && u < OUT - MELT / 2;
+  /** Every tool is out of the toolbox. */
+  const atToolbox = () => u > CLOTH + 17.1 && u < CLOTH + 15.6 + TOOLS;
   function pick(e: MouseEvent) {
     if (!atDesk() || zoom !== null) return {};
     const { disk, key } = room.at(e.clientX, e.clientY, camera);
@@ -317,10 +405,22 @@ export function createEngine(o: Options) {
     document.body.style.cursor = hovered || under !== null ? "var(--cursor-press)" : "";
   };
   const onClick = (e: MouseEvent) => {
-    if (typed) return;
+    if (typed || flight) return;
+    if (atShelf()) {
+      const slug = world.pick(e.clientX / view.width - 0.5, e.clientY / view.height - 0.5);
+      if (slug && still) o.onProject(slug);
+      else if (slug) fly(slug, true);
+      return;
+    }
+    if (atToolbox()) {
+      const name = world.pickTool(e.clientX / view.width - 0.5, e.clientY / view.height - 0.5);
+      if (!name) return;
+      o.onTool(name);
+      return toDesktop();
+    }
     const { disk: id, key } = pick(e);
     if (key !== undefined && touch) setTimeout(press(key), 110);
-    else if (id === "lead-time") scrollTo({ top: 2.2 * unit, behavior: "smooth" });
+    else if (id === "coachbuilding") scrollTo({ top: 2.2 * unit, behavior: "smooth" });
     else if (id) {
       o.onPick(id);
       toDesktop();
@@ -340,7 +440,7 @@ export function createEngine(o: Options) {
   return {
     /** Draws every scene once, so nothing has to compile in the middle of the story. */
     async warmUp(progress: (done: number) => void, signal: AbortSignal) {
-      const scenes = [2.5, 4.6, 8.5, 11.6, 12.6, 14.6];
+      const scenes = [-3.6, -2, 2.5, 4.6, 8.5, 11.6, 12.6, 14.6, 17.3, 17 + TOOLS];
       for (let i = 0; i < scenes.length && !signal.aborted; i++) {
         world.update(scenes[i], 0);
         world.render(null, Math.ceil(view.width / 3), Math.ceil(view.height / 3));
@@ -355,6 +455,7 @@ export function createEngine(o: Options) {
         jump(END + 0.25);
         u = END + 0.2;
         desktop = true;
+        origin = 0;
       } else {
         jump(0);
         u = 0;
@@ -374,12 +475,15 @@ export function createEngine(o: Options) {
         release();
         hovered = under = null;
         zoom = null;
+        closing = false;
+        land();
         document.body.style.cursor = "";
         return;
       }
       size();
       if (!started) return;
       if (inDesktop !== desktop) {
+        origin = inDesktop ? (atDesk() && place < DIVE ? place : 0) : null;
         place = inDesktop ? END + 0.25 : 0;
         u = inDesktop ? END + 0.2 : 0;
       }
@@ -387,7 +491,11 @@ export function createEngine(o: Options) {
       last = performance.now();
       frame(last);
     },
-    toDesk: () => jump(0),
+    atShelf: () => started && !desktop && atShelf(),
+    /** The visitor comes back from a project: its disk is still in front of the camera, and goes home. */
+    putBack: (slug: ProjectSlug) => fly(slug, false),
+    giveUp: (slug: ProjectSlug) => void (flight?.out && flight.slug === slug && fly(slug, false)),
+    toDesk,
     toDesktop,
     destroy() {
       cancelAnimationFrame(frameId);

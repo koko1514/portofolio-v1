@@ -34,7 +34,7 @@ export function createScreen() {
     ctx.font = `32px ${PIXEL}`;
     ctx.textAlign = "left";
     ctx.fillStyle = PALETTE.cream;
-    ctx.fillText("Loading Lead time", 58, 134);
+    ctx.fillText("Loading Truck ERP", 58, 134);
     ctx.fillStyle = PALETTE.ink;
     ctx.fillRect(58, 164, 284, 18);
     ctx.fillStyle = "#f2a541";
@@ -98,12 +98,12 @@ export function createLastScreen() {
       ctx.textAlign = "center";
       ctx.fillStyle = PALETTE.cream;
       ctx.fillText(
-        told ? "That was one disk." : "Odoo Developer, Bandung",
+        told ? "Want to look around?" : "Odoo Developer, Bandung",
         width / 2,
         height * 0.55,
       );
       ctx.fillStyle = PALETTE.orange;
-      const next = told ? "Scroll to explore the rest" : "Scroll to start";
+      const next = told ? "Scroll to open AikoOS" : "Scroll to start";
       if (t % 1.1 < 0.75) ctx.fillText(next, width / 2, height * 0.64);
       ctx.globalAlpha = 1;
     },

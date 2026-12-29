@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import Icon from "@/components/Icon";
+import Credentials from "@/components/project/Credentials";
 import { experience, person } from "@/lib/data";
 import { dither, portraitCrop } from "@/lib/pixels";
 
@@ -60,13 +61,21 @@ export default function About({ onMusic }: { onMusic: () => void }) {
         </div>
         <ul className="experience">
           {experience.map((e) => (
-            <li key={e.role}>
+            <li key={e.role + e.period}>
               <b>{e.role}</b>
               <span>{e.place}</span>
               <span>{e.period}</span>
+              {e.work && (
+                <ul>
+                  {e.work.map((w) => (
+                    <li key={w}>{w}</li>
+                  ))}
+                </ul>
+              )}
             </li>
           ))}
         </ul>
+        <Credentials />
       </div>
     </div>
   );

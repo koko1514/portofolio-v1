@@ -1,0 +1,5 @@
+.passage {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+}

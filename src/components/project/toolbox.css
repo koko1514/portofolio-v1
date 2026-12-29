@@ -1,0 +1,130 @@
+.toolbox {
+  display: grid;
+}
+.toolbox-tools {
+  display: grid;
+  gap: 16px;
+}
+.toolbox-tools > div {
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  align-items: center;
+  gap: 8px;
+}
+.toolbox-tools > div > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.toolbox .toolbox-tools h3 {
+  margin: 0;
+  font: 25px/1 var(--dots);
+}
+.toolbox button {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 12px 9px;
+  background: var(--cream);
+  border: 2px solid var(--ink);
+  border-top: 7px solid var(--red);
+  color: var(--ink);
+  font: 600 15.5px/1.2 var(--text);
+}
+.toolbox button svg {
+  flex: none;
+  margin-block: -2px;
+}
+.toolbox button:hover {
+  box-shadow: 0 4px var(--ink);
+  transform: translateY(-4px);
+}
+.toolbox [aria-pressed="true"] {
+  background: var(--ink);
+  border-top-color: var(--red);
+  color: var(--cream);
+}
+.toolbox [aria-pressed="true"] svg {
+  fill: currentColor;
+}
+.toolbox button:focus-visible,
+.toolbox a:focus-visible {
+  outline-color: var(--ink);
+}
+.toolbox > p {
+  min-height: calc(33px + 3.2em); /* two lines of names: the disks below stay where they are */
+  margin-top: 24px;
+  font-weight: 500;
+}
+.toolbox p b {
+  display: block;
+  font: 400 30px/1.1 var(--dots);
+}
+
+/* the disks stand in a tray, and the ones you asked for come up */
+.toolbox ul {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: 0 clamp(6px, 1vw, 16px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.toolbox li {
+  container-type: inline-size;
+  position: relative;
+  padding-bottom: 10px;
+  clip-path: inset(-40px -14px 0); /* a disk that is not used is partly below the tray */
+}
+.toolbox li::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 10px;
+  background: var(--ink);
+}
+.toolbox a {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+}
+.toolbox .disk {
+  width: 100%;
+  margin-top: 8cqw;
+  opacity: 0.4;
+  transform: translateY(46%);
+}
+.toolbox .is-used .disk {
+  opacity: 1;
+  transform: none;
+}
+.toolbox .is-used a:is(:hover, :focus-visible) + .disk {
+  transform: translateY(-14%) rotate(-5deg);
+}
+.toolbox .disk span {
+  font-size: min(23cqw, 165cqw / var(--letters));
+  border-width: 2px;
+  border-top-width: 8cqw;
+}
+@media (max-width: 760px) {
+  /* the disks come first, so they are in view when you pick a tool */
+  .toolbox ul {
+    order: -2;
+  }
+  .toolbox > p {
+    order: -1;
+    margin: 16px 0;
+  }
+  .toolbox-tools > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .toolbox ul {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    row-gap: 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toolbox .disk {
+    transition: none;
+  }
+}

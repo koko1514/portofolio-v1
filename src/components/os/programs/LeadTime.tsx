@@ -39,8 +39,8 @@ export default function LeadTime() {
       <div>
         <h3>Where textile orders wait</h3>
         <p>
-          96.8% of the wait before production happened before the sales order was confirmed. And 204
-          of the 224 late orders were shipped in stages.
+          96.8% of the waiting time before production passed before the sales order was confirmed.
+          And 204 of the 224 late orders were shipped in stages.
         </p>
         <p>
           The 3-day rule asks what would change if every order were confirmed within three days. It

@@ -12,6 +12,8 @@ type Props = {
   program: Program;
   order: number;
   isTop: boolean;
+  /** Inside its icon: hidden, but as the visitor left it. */
+  away: boolean;
   from: () => DOMRect;
   ghosts: RefObject<HTMLDivElement | null>;
   onRaise: () => void;
@@ -24,6 +26,7 @@ export default function Window({
   program,
   order,
   isTop,
+  away,
   from,
   ghosts,
   onRaise,
@@ -53,20 +56,23 @@ export default function Window({
       left + (innerWidth - left - el.offsetWidth) / 2 + order * 46,
       (innerHeight + BAR - el.offsetHeight) / 2 + order * 44,
     );
-    el.style.visibility = "hidden";
-    const cancel = playGhosts(ghosts.current!, from(), el.getBoundingClientRect(), () => {
-      el.style.visibility = "";
-      el.querySelector<HTMLElement>(".win-close")!.focus({ preventScroll: true });
-    });
     const onResize = () => place(spot.current.x, spot.current.y);
     addEventListener("resize", onResize);
-    return () => {
-      cancel();
-      removeEventListener("resize", onResize);
-    };
+    return () => removeEventListener("resize", onResize);
     // only when the window opens: afterwards the visitor decides where it is
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useLayoutEffect(() => {
+    if (away) return;
+    const el = win.current!;
+    el.style.visibility = "hidden";
+    return playGhosts(ghosts.current!, from(), el.getBoundingClientRect(), () => {
+      el.style.visibility = "";
+      el.querySelector<HTMLElement>(".win-close")!.focus({ preventScroll: true });
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [away]);
 
   const style = { "--c": program.color, "--w": `${program.width}px`, zIndex: 10 + order };
 
@@ -74,7 +80,7 @@ export default function Window({
     <section
       ref={win}
       data-window={program.id}
-      className={isTop ? "win is-top" : "win"}
+      className={`win ${isTop ? "is-top" : ""} ${away ? "is-away" : ""}`}
       aria-labelledby={`win-${program.id}`}
       style={style as React.CSSProperties}
       onPointerDownCapture={() => {

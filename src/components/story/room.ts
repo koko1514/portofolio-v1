@@ -1,9 +1,10 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { DISPLAY, PIXEL } from "@/lib/fonts";
+import { DISPLAY } from "@/lib/fonts";
 import { clamp, ease, seg, smooth } from "@/lib/math";
 import { makeCanvas } from "@/lib/pixels";
 import { programs, type ProgramId } from "../os/registry";
+import { createDiskModel } from "./disk";
 import { DIVE, isSmall, OUT, type View } from "./timeline";
 
 // The desk: a wall with my name, a computer, a keyboard, a mug and four disks.
@@ -256,32 +257,15 @@ const DRIVE = new THREE.Vector3(1.55, 1.2, 4);
 const INSIDE = new THREE.Vector3(1.55, 1.2, 1.72);
 const LYING = turn(-Math.PI / 2, 0, 0);
 
-/** The four programs that have a disk on the desk. */
-const DISKS = programs.filter((p) => p.id !== "coachbuilding" && p.id !== "projects");
+/** The four programs that have a disk on the desk. The first one goes into the computer. */
+const ON_DESK: ProgramId[] = ["coachbuilding", "daftar-tonton", "about", "music"];
+const DISKS = ON_DESK.map((id) => programs.find((p) => p.id === id)!);
 
-function createDisk({ id, label, color }: (typeof DISKS)[number]) {
-  const group = new THREE.Group();
-  const body = box(group, [1.55, 1.6, 0.1], paint(color, 0.5), 0, 0, 0, 0.05);
-  box(group, [0.78, 0.5, 0.13], paint("#c9c9c4", 0.3, { metalness: 0.6 }), 0.06, -0.54, 0, 0.02);
-
-  const { canvas, ctx } = makeCanvas(256, 160);
-  ctx.fillStyle = "#f5e6c8";
-  ctx.fillRect(0, 0, 256, 160);
-  ctx.fillStyle = color;
-  ctx.fillRect(0, 0, 256, 26);
-  ctx.fillStyle = "#2b1a1f";
-  ctx.font = `66px ${PIXEL}`;
-  ctx.textAlign = "center";
-  const [first, ...rest] = label.split(" ");
-  ctx.fillText(first, 128, 84);
-  ctx.fillText(rest.join(" "), 128, 138);
-  const map = new THREE.CanvasTexture(canvas);
-  map.colorSpace = THREE.SRGBColorSpace;
-  const sticker = new THREE.Mesh(new THREE.PlaneGeometry(1.26, 0.79), paint("#fff", 0.9, { map }));
-  sticker.position.set(0, 0.31, 0.056);
-  group.add(sticker);
-  return { id, group, parts: [body, sticker], lift: 0 };
-}
+const createDisk = ({ id, label, color }: (typeof DISKS)[number]) => ({
+  id,
+  lift: 0,
+  ...createDiskModel(label, color),
+});
 
 export function createRoom(view: View, screen: THREE.Texture) {
   const scene = new THREE.Scene();

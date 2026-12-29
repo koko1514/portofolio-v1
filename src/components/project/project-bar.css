@@ -16,8 +16,16 @@
   gap: 9px;
   text-decoration: none;
 }
+.project-bar .music-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0;
+  background: none;
+}
 .project-bar > a:hover,
 .project-bar nav > a:hover,
+.project-bar .music-toggle:hover,
 .project-bar summary:hover,
 .project-bar [open] > summary,
 .project-bar [aria-current] {
@@ -40,5 +48,14 @@
   .project-bar nav > a svg,
   .project-bar summary svg {
     display: none;
+  }
+  .project-bar > a span {
+    display: none;
+  }
+  .project-bar > a b {
+    display: inline-block;
+  }
+  .project-bar > a b::first-letter {
+    text-transform: uppercase;
   }
 }

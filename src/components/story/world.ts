@@ -1,11 +1,15 @@
 import * as THREE from "three";
+import type { ProjectSlug } from "@/lib/data";
 import { lens, mixAir, placeCamera } from "./camera";
 import { createCloth } from "./scenes/cloth";
 import { createFlashlight, type Pointer } from "./scenes/flashlight";
 import { createPortrait } from "./scenes/portrait";
 import { createPosters } from "./scenes/posters";
 import { createRecord } from "./scenes/record";
-import { bump, DROP, isTall, type View } from "./timeline";
+import { createShelf, type Flight } from "./scenes/shelf";
+import { createToolbox } from "./scenes/toolbox";
+import { createTruck } from "./scenes/truck";
+import { bump, DROP, isTall, TOOLS, type View } from "./timeline";
 
 const vertexShader =
   "varying vec2 v; void main() { v = uv; gl_Position = vec4(position.xy, 0., 1.); }";
@@ -33,7 +37,7 @@ void main() {
 export function createWorld(
   renderer: THREE.WebGLRenderer,
   view: View,
-  images: { posters: HTMLImageElement; portrait: HTMLImageElement },
+  images: { dashboard: HTMLImageElement; posters: HTMLImageElement; portrait: HTMLImageElement },
   still: boolean,
 ) {
   const scene = new THREE.Scene();
@@ -44,12 +48,20 @@ export function createWorld(
   scene.fog = fog;
   scene.add(new THREE.HemisphereLight("#ffffff", "#5b4fb0", 2.1), sun);
 
+  const truck = createTruck(images.dashboard);
   const cloth = createCloth();
   const posters = createPosters(images.posters);
   const record = createRecord();
   const portrait = createPortrait(images.portrait);
   const flashlight = createFlashlight(images.portrait);
-  scene.add(cloth.group, posters.group, record.group, portrait.group);
+  const toolbox = createToolbox();
+  const shelf = createShelf();
+  scene.add(truck.group, cloth.group, posters.group, record.group);
+  scene.add(portrait.group, toolbox.group, shelf.group);
+  const point = new THREE.Vector2();
+  let hovered: ProjectSlug | null = null;
+  let tool: string | null = null;
+  let flight: Flight | null = null;
 
   const layer = () =>
     new THREE.WebGLRenderTarget(4, 4, {
@@ -96,16 +108,40 @@ export function createWorld(
       fog.color.copy(uniforms.low.value).lerp(uniforms.high.value, 0.25);
       uniforms.flash.value = still ? 0 : 0.95 * bump(w, DROP, 0.045);
 
-      cloth.group.visible = w < 7;
+      truck.group.visible = w < -0.4;
+      cloth.group.visible = w > -0.9 && w < 7;
       posters.group.visible = w > 6.2 && w < 10.8;
       record.group.visible = w > 10.4 && w < 13.5;
-      portrait.group.visible = w > 12.9;
+      portrait.group.visible = w > 12.9 && w < 16.2;
+      toolbox.group.visible = w > 15.7 && w < 16.3 + TOOLS;
+      shelf.group.visible = w > 15.7 + TOOLS;
+      if (truck.group.visible) truck.update(w, still ? 0 : t, tall);
       if (cloth.group.visible) cloth.update(w, t);
       if (posters.group.visible) posters.update(w, t, tall);
       if (record.group.visible) record.update(w, t);
       if (portrait.group.visible) portrait.update(w, still ? 0 : t);
+      if (toolbox.group.visible)
+        toolbox.update(w, still ? 0 : t, tall, view.width / view.height, tool);
+      if (shelf.group.visible) shelf.update(w - TOOLS, still ? 0 : t, tall, hovered);
       placeCamera(camera, w, tall, cloth.group.visible ? cloth.lengthAt(w) : undefined);
+      if (flight && shelf.group.visible)
+        shelf.fly(flight, camera, lens(tall), view.width / view.height);
     },
+
+    /** The project whose disk is at a point of the window, from -0.5 to 0.5. It is lifted off the shelf. */
+    pick(x: number, y: number) {
+      camera.updateMatrixWorld();
+      hovered = shelf.at(point.set(x * 2, -y * 2), camera) ?? null;
+      return hovered;
+    },
+    /** The same for the tool at that point. It comes forward. */
+    pickTool(x: number, y: number) {
+      camera.updateMatrixWorld();
+      tool = toolbox.at(point.set(x * 2, -y * 2), camera) ?? null;
+      return tool;
+    },
+    unpick: () => void (hovered = tool = null),
+    setFlight: (f: Flight | null) => void (flight = f),
 
     /** After `render`: the pointer lights up the photo behind the pixels of the portrait. */
     light(w: number, t: number, dt: number, cell: number, pointer: Pointer) {

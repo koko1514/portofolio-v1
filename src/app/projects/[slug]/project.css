@@ -44,6 +44,9 @@
   width: min(1120px, 100% - 2 * var(--margin));
   margin: calc(-1 * clamp(76px, 9vw, 130px)) auto 0;
 }
+.project-visual > * + * {
+  margin-top: clamp(20px, 3vw, 40px);
+}
 .project-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 280px;

@@ -2,40 +2,44 @@
 
 import Image from "next/image";
 import { useState } from "react";
-import { screenshots } from "@/lib/data";
+import type { Shot } from "@/lib/data";
 import "./screenshots.css";
 
-/** Daftar Tonton's four screens: pick one to see it large. */
+/** The pictures of a project: pick one to see it large. */
 export default function Screenshots({
+  shots,
   sizes = "(max-width: 1180px) 100vw, 1120px",
 }: {
+  shots: Shot[];
   sizes?: string;
 }) {
   const [current, setCurrent] = useState(0);
-  const shot = screenshots[current];
+  const shot = shots[current];
   return (
     <div className="shots">
       <Image
         className="shot"
         src={shot.src}
         alt={shot.alt}
-        width={1755}
-        height={1041}
+        width={shot.width}
+        height={shot.height}
         sizes={sizes}
         priority
       />
-      <div className="shots-pick">
-        {screenshots.map((s, i) => (
-          <button
-            key={s.src}
-            aria-label={s.alt}
-            aria-pressed={i === current}
-            onClick={() => setCurrent(i)}
-          >
-            <Image src={s.src} alt="" width={1755} height={1041} sizes="260px" />
-          </button>
-        ))}
-      </div>
+      {shots.length > 1 && (
+        <div className="shots-pick">
+          {shots.map((s, i) => (
+            <button
+              key={s.src}
+              aria-label={s.alt}
+              aria-pressed={i === current}
+              onClick={() => setCurrent(i)}
+            >
+              <Image src={s.src} alt="" width={s.width} height={s.height} sizes="260px" />
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

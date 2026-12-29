@@ -4,7 +4,7 @@
   height: auto;
   aspect-ratio: 1755 / 1041;
   object-fit: cover;
-  object-position: top;
+  object-position: left top;
   border: 3px solid var(--ink);
   background: var(--blue);
 }
@@ -21,4 +21,20 @@
 }
 .cover i {
   height: 6.4cqw;
+}
+.cover.is-disk {
+  container-type: inline-size;
+  display: grid;
+  place-items: center;
+  background: var(--c);
+}
+.cover.is-disk b {
+  margin: 0;
+  padding: 0.12em 0.4em 0.16em;
+  background: var(--cream);
+  border: 3px solid var(--ink);
+  border-top: 0.24em solid var(--red);
+  color: var(--ink);
+  font-size: 15cqw;
+  line-height: 1;
 }
